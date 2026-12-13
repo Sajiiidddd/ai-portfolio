@@ -7,9 +7,11 @@ Ajeenkya DY Patil School of Engineering, Lohegaon, Pune. B.Tech in Artificial In
 
 ## Experience
 
-### AppZen — Automation Intern → AI & Automation Engineer I (Feb 2026 – Present), Pune
-- Roles: Automation Intern, Global Support (joined Feb 2026), then AI & Automation Engineer I, full-time (converted later in 2026; current role).
-- Shipped an AI support chatbot to pre-production (RCST; production go-live in progress) as part of an OpenAI → AWS Bedrock migration (Claude Sonnet 4.6) for legal/governance compliance.
+### AppZen — AI & Automation Engineer I, full-time (Sep 2026 – Present), Pune
+- Current role. Converted to full-time after seven months as an Automation Intern.
+
+### AppZen — Automation Intern, Global Support (Feb 2026 – Aug 2026), Pune
+- Built Zenius, AppZen's AI support chatbot, end to end: from an empty repo to a production deployment serving enterprise finance teams globally, including an OpenAI → AWS Bedrock migration (Claude Sonnet 4.6) for legal/governance compliance.
 - Hybrid GraphRAG retrieval: FAISS vector + BM25 keyword + NetworkX graph BFS fused via Reciprocal Rank Fusion (RRF) across 150+ KB articles. SSE token streaming; prompt caching for ~90% token-cost reduction; a citation contract drove bot fabrication from 28.4% toward ≤15% on a 219-pair real-ticket benchmark.
 - Built and deployed two Zendesk MCP servers: a 17-tool docs-team server (ticket reads + Help Center draft/publish) and a 60+ tool full-power server (tickets, users, macros, triggers, SLAs, CSAT, webhooks + raw API escape hatch). Auto-pagination, rate-limit handling, HMAC webhook verification, and an incremental KB pipeline that hot-reloads the graph without a service restart.
 - Designed an 8-schema PostgreSQL backend: range-partitioned messages, 15 pg_cron-refreshed materialized views, pg_trgm GIN indexes, multi-tenant RESTRICTIVE Row-Level Security + a BYPASSRLS admin pool for org isolation. Resolved 20 code-level security vulnerabilities (helmet CSP/HSTS, DOMPurify, timing-safe comparisons, SHA-256 pickle integrity, CORS suffix allowlist). Containerised Node.js + Python FastAPI via Docker Compose, shipped to AWS ECR, deployed on Kubernetes (EKS) via Argo CD GitOps.
@@ -23,7 +25,7 @@ Ajeenkya DY Patil School of Engineering, Lohegaon, Pune. B.Tech in Artificial In
 Google Developers Group on Campus – ADYPU, AIML Lead (Dec 2024 – Dec 2025), Pune. Founded and led a 150+ member ML club bridging academic ML papers with hands-on coding. AlexNet session (100+ RSVPs): CNN fundamentals, GPU usage, ReLU, hands-on PyTorch image-classification lab. Regression vs Neural Networks workshop: 2-day session on preprocessing, EDA, gradient descent, house-price prediction.
 
 ## Publications
-"MCP Deep Researcher: Smart Search, Reliable Research, Strong Collaboration" — accepted at ICT4SD 2026 (oral presentation + Springer LNNS publication). MCP-based academic research assistant using Retrieval-Augmented Generation, adaptive similarity thresholding, and modular retrieval/storage/indexing/inference components.
+"MCP Deep Researcher: Smart Search, Reliable Research, Strong Collaboration" — presented at ICT4SD 2026 (oral presentation) and accepted for Springer LNNS. Status: presented. If asked whether it is published, say it has been presented and accepted, not that it is published. MCP-based academic research assistant using Retrieval-Augmented Generation, adaptive similarity thresholding, and modular retrieval/storage/indexing/inference components.
 
 ## Projects
 - StrategyOS — Real-Time F1 Race Strategy Engine (PyTorch, Optuna, Next.js, FastAPI), Jan 2026. 10-lap sliding-window Transformer, 92% podium-prediction accuracy; Optuna-tuned to a 64-dim model with <45ms CPU inference. Headless FastAPI backend on HuggingFace Spaces + Next.js dashboard on Vercel; Gemini 1.5 Pro detects "Chaos Factors" (e.g., Safety Cars), flagging 100% of physics-model anomalies.

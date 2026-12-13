@@ -93,9 +93,9 @@ const stats = [
   { n: "10", l: "Builds shipped" },
 ];
 
-type ResearchItem = { status: "published" | "patent" | "archived"; badge: string; title: string; venue: string; year: string; body: string; link?: string };
+type ResearchItem = { status: "presented" | "patent" | "archived"; badge: string; title: string; venue: string; year: string; body: string; link?: string };
 const research: ResearchItem[] = [
-  { status: "published", badge: "Published", title: "MCP Deep Researcher: Smart Search, Reliable Research, Strong Collaboration", venue: "Accepted · ICT4SD 2026 · Springer LNNS · Oral presentation", year: "2026",
+  { status: "presented", badge: "Presented", title: "MCP Deep Researcher: Smart Search, Reliable Research, Strong Collaboration", venue: "Oral presentation · ICT4SD 2026 · Accepted for Springer LNNS", year: "2026",
     body: "Peer-reviewed paper on an MCP-based academic research assistant — Retrieval-Augmented Generation with adaptive similarity thresholding and modular retrieval, storage, indexing and inference components.", link: "https://drive.google.com/file/d/1w342xDIS8TA1plpcMys6CfAS76Y7Wj38/view?usp=sharing" },
   { status: "patent", badge: "Patent", title: "SAMIKSHA — AI-powered BOM Comparator", venue: "Tata Motors · IP: CIP 20251027 TML 15884 · In production across 5 CVBU departments", year: "2025",
     body: "Optimised tree-traversal comparison of vehicle BOM spreadsheets — hours/days cut to 1–2 minutes at 100% accuracy across 20+ vehicle configurations; ~10¹⁵ raw operations reduced to ~2–3 lakh per pair; projected savings of 10,40,000 SMH/year." },
@@ -105,8 +105,11 @@ const research: ResearchItem[] = [
 
 type ExpItem = { org: string; role: string; range: string; now?: boolean; body: string; stats: { v: string; k: string }[] };
 const experience: ExpItem[] = [
-  { org: "AppZen", role: "Automation Intern \u2192 AI & Automation Engineer I", range: "Feb 2026 \u2014 Present", now: true,
-    body: "Started on the Global Support team, now full-time. Shipping an AI support chatbot to pre-production on an OpenAI \u2192 AWS Bedrock migration (Claude Sonnet 4.6) \u2014 hybrid GraphRAG retrieval (FAISS + BM25 + NetworkX, fused via Reciprocal Rank Fusion) across 150+ KB articles. Prompt caching cut token costs ~90%; fabrication driven 28.4% \u2192 \u226415%. Two open-source Zendesk MCP servers (77+ tools), an 8-schema Postgres backend with Row-Level Security \u2014 Docker \u2192 AWS ECR, deployed on Kubernetes (EKS) via Argo CD.",
+  { org: "AppZen", role: "AI & Automation Engineer I", range: "Sep 2026 \u2014 Present", now: true,
+    body: "Converted to full-time after seven months as an intern on the Global Support team \u2014 the stretch in which Zenius, the AI support chatbot I built, went from an empty repo to production.",
+    stats: [] },
+  { org: "AppZen", role: "Automation Intern \u00b7 Global Support", range: "Feb 2026 \u2014 Aug 2026",
+    body: "Took Zenius, AppZen's AI support chatbot, from an empty repo to a production deployment serving enterprise finance teams globally, including its OpenAI \u2192 AWS Bedrock migration (Claude Sonnet 4.6) \u2014 hybrid GraphRAG retrieval (FAISS + BM25 + NetworkX, fused via Reciprocal Rank Fusion) across 150+ KB articles. Prompt caching cut token costs ~90%; fabrication driven 28.4% \u2192 \u226415%. Two open-source Zendesk MCP servers (77+ tools), an 8-schema Postgres backend with Row-Level Security \u2014 Docker \u2192 AWS ECR, deployed on Kubernetes (EKS) via Argo CD.",
     stats: [{ v: "77+", k: "MCP tools" }, { v: "\u221290%", k: "Token cost" }] },
   { org: "Tata Motors", role: "AIML Intern \u00b7 ECM", range: "Jul 2025 \u2014 Jan 2026",
     body: "Developed and patented SAMIKSHA (IP: CIP 20251027 TML 15884) \u2014 an AI-powered BOM Comparator adopted by ECM across CVBU, cutting comparison time from hours/days to 1\u20132 minutes at 100% accuracy across 20+ vehicle configurations. An optimised tree-traversal algorithm reduces ~10\u00b9\u2075 raw operations to ~2\u20133 lakh per BOM pair \u2014 projected to save 10,40,000 SMH/year across 5 departments.",
@@ -402,7 +405,7 @@ export default function IndexPage() {
         <div className="ab-sechead"><h2 className="ab-display">Experience</h2><span className="ab-dim ab-monoLabel">2023 → now</span></div>
         <div className="ab-explist">
           {experience.map((e, i) => (
-            <div key={e.org} className={`ab-exp ${e.now ? "now" : ""} ${openExp === i ? "open" : ""}`}>
+            <div key={`${e.org}-${e.range}`} className={`ab-exp ${e.now ? "now" : ""} ${openExp === i ? "open" : ""}`}>
               <button className="ab-exprow" onClick={() => setOpenExp(openExp === i ? null : i)}>
                 <span className="ab-exporg ab-display" data-final={e.org} ref={(el) => { expTitleRefs.current[i] = el; }}>{e.org}</span>
                 <span className="ab-expmeta">{e.now && <em>● Now · </em>}<em>{e.role}</em> · {e.range}</span>
@@ -411,9 +414,9 @@ export default function IndexPage() {
               <div className="ab-expbody"><div className="ab-expinner">
                 <div className="ab-exprole">{e.role}</div>
                 <p>{e.body}</p>
-                <div className="ab-expstats">
+                {e.stats.length > 0 && (<div className="ab-expstats">
                   {e.stats.map((s) => (<div key={s.k}><span className="ab-statv ab-display">{s.v}</span><span className="ab-k ab-monoLabel">{s.k}</span></div>))}
-                </div>
+                </div>)}
               </div></div>
             </div>
           ))}
@@ -440,7 +443,7 @@ export default function IndexPage() {
         <div className="ab-sechead">
           <h2 className="ab-display">Research &amp; IP</h2>
           <div className="ab-rfilters">
-            {["all", "published", "patent", "archived"].map((f) => (
+            {["all", "presented", "patent", "archived"].map((f) => (
               <button key={f} className={`ab-rfilter ${resFilter === f ? "on" : ""}`} onClick={() => { setResFilter(f); setOpenRes(0); }}>{f}</button>
             ))}
           </div>
@@ -478,7 +481,7 @@ export default function IndexPage() {
         </div>
         <div className="ab-now">
           <span className="ab-nowlabel"><span className="ab-pulse" />Now</span>
-          <p>Shipping a production AI support agent with hybrid GraphRAG retrieval at <b>AppZen</b> — two Zendesk MCP servers, 77 tools, Docker to AWS ECR, and analytics on every citation.</p>
+          <p>Shipping <b>Zenius</b>, a production AI support agent with hybrid GraphRAG retrieval, at <b>AppZen</b> — two Zendesk MCP servers, 77 tools, Docker to AWS ECR, and analytics on every citation.</p>
         </div>
       </section>
 
@@ -654,7 +657,7 @@ export default function IndexPage() {
         .ab-resrow{width:100%;background:none;border:0;cursor:none;display:grid;grid-template-columns:auto 1fr auto 40px;align-items:center;gap:18px;padding:24px 6px;text-align:left;color:#ece9e1;transition:padding .5s cubic-bezier(.16,1,.3,1)}
         .ab-resrow:hover{padding-left:18px}
         .ab-rbadge{font-family:var(--font-mono),monospace;font-size:9px;letter-spacing:.16em;text-transform:uppercase;border:1px solid rgba(236,233,225,.25);border-radius:3px;padding:5px 9px;white-space:nowrap}
-        .ab-rbadge.published{color:#0a0a0a;background:#ece9e1;border-color:#ece9e1}
+        .ab-rbadge.presented{color:#0a0a0a;background:#ece9e1;border-color:#ece9e1}
         .ab-rbadge.patent{color:#ece9e1}
         .ab-rbadge.archived{color:#8a8a82}
         .ab-restitle{font-size:clamp(1rem,2.4vw,1.5rem);line-height:1.25}

@@ -1,10 +1,12 @@
 # Experience
 
-## AppZen — Automation Intern → AI & Automation Engineer I (Feb 2026 — present)
-1. Automation Intern, Global Support — joined February 2026.
-2. AI & Automation Engineer I, full-time — converted later in 2026; this is the current role.
-Shipping an AI support chatbot to pre-production on an OpenAI → AWS Bedrock migration
-(Claude Sonnet 4.6). Hybrid GraphRAG retrieval (FAISS + BM25 + NetworkX, fused via
+## AppZen — AI & Automation Engineer I, full-time (Sep 2026 — present)
+Current role. Converted to full-time after seven months as an Automation Intern.
+
+## AppZen — Automation Intern, Global Support (Feb 2026 — Aug 2026)
+Built Zenius, AppZen's AI support chatbot, from an empty repo to a production deployment
+serving enterprise finance teams globally. Zenius is live in production. The work included
+its OpenAI → AWS Bedrock migration (Claude Sonnet 4.6). Hybrid GraphRAG retrieval (FAISS + BM25 + NetworkX, fused via
 Reciprocal Rank Fusion) across 150+ knowledge-base articles. Prompt caching cut token
 cost ~90%; fabrication driven from 28.4% to ≤15%. Built two open-source Zendesk MCP
 servers (77+ tools), an 8-schema Postgres backend with Row-Level Security, Docker →

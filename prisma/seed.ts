@@ -61,7 +61,7 @@ async function main() {
       title: mcpTitle,
       slug: mcpSlug,
       description:
-        'The same idea, three years apart: an award-winning, soon-to-be-published research assistant (MCP Deep Researcher) and the enterprise Zendesk MCP I built at AppZen — and everything guardrails, rate limiters and a firewall against derailment taught me about shipping MCP for real.',
+        'The same idea, three years apart: an award-winning research assistant I presented at ICT4SD 2026 (MCP Deep Researcher) and the enterprise Zendesk MCP I built at AppZen — and everything guardrails, rate limiters and a firewall against derailment taught me about shipping MCP for real.',
       image: null,
       tags: ['MCP', 'AI Engineering', 'Enterprise'],
       readTime: 11,

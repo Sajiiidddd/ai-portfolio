@@ -21,8 +21,8 @@ spreadsheets at Tata Motors, in production across five CVBU departments. Part-le
 diff between 60,000–70,000-part files in 1–2 minutes at 100% accuracy. Integrated with
 SAP, deployed on Azure via FastAPI.
 
-## MCP Deep Researcher (2026, published)
+## MCP Deep Researcher (2026, presented)
 An MCP-based academic research assistant — Retrieval-Augmented Generation with adaptive
 similarity thresholding and modular retrieval/storage/indexing/inference components.
-Accepted at ICT4SD 2026 (Springer LNNS, oral presentation) and won Sajid's university's
+Presented at ICT4SD 2026 (oral; accepted for Springer LNNS) and won Sajid's university's
 Best Final-Year Project award.
