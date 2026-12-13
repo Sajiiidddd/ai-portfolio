@@ -302,7 +302,7 @@ export default function ProjectsPage() {
           <svg className="bot bot2" viewBox="0 0 16 18" shapeRendering="crispEdges"><path fill="currentColor" d={BOT_PATH} /></svg>
           <div className="eyebrow"><span className="pulse" />Build logs · 2023 → 2026</div>
           <h1>PROJECTS</h1>
-          <p className="lede">Nine builds across machine learning, NLP and full-stack systems — from a patented production engine to a first lone game of Space Invaders. Hover a row for a live readout, click to open the full case study.</p>
+          <p className="lede">Ten builds across machine learning, NLP and full-stack systems — from a patented production engine to a first lone game of Space Invaders. Hover a row for a live readout, click to open the full case study.</p>
         </header>
 
         <div className="sechead"><h2>The Index</h2><span className="c">{String(projects.length).padStart(2, "0")}</span></div>

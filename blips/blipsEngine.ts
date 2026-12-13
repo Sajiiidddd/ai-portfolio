@@ -8,11 +8,16 @@ export function createBlips(cv, opts){
   const ctx=cv.getContext('2d');
   const getPassRect=(opts&&opts.getPassRect)||(()=>null);
   const setPassReveal=(opts&&opts.setPassReveal)||(()=>{});
+  // film:false = boot the crew, then go straight to ambient free-play (the pass is never hidden).
+  const film=!(opts&&opts.film===false);
+  // getSize lets the host confine the crew to a region; defaults to the full viewport.
+  const getSize=(opts&&opts.getSize)||(()=>({w:innerWidth,h:innerHeight}));
+  let paused=false;
   let morph=0,stageC={x:0,y:0,w:165,h:260},stopped=false,raf=0,lastReveal=-1,rectT=-1;
   function passCenter(){const r=getPassRect();if(r&&r.width>4){return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height};}return {x:W*0.74,y:H*0.46,w:165,h:260};}
   const rand=(a,b)=>a+Math.random()*(b-a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,pick=a=>a[Math.floor(Math.random()*a.length)];
   let W=0,H=0,dpr=Math.min(devicePixelRatio||1,1.25),t=0,_dt=0;
-  function resize(){W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);SPAWN.x=70;SPAWN.y=H-70;}
+  function resize(){const s=getSize();W=s.w;H=s.h;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);SPAWN.x=70;SPAWN.y=H-70;}
   function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
   function poly(p){ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)ctx.lineTo(p[i][0],p[i][1]);ctx.closePath();}
   function angDiff(a,b){return ((a-b+Math.PI)%(Math.PI*2)-Math.PI);}
@@ -235,7 +240,7 @@ export function createBlips(cv, opts){
   function nearestBlip(R){let best=null,bd=R;blips.forEach(b=>{const d=Math.hypot(mx-b.x,my-(b.y-24));if(d<bd){bd=d;best=b;}});return best;}
   const onMove=e=>{ptr(e);if(down&&Math.hypot(mx-downX,my-downY)>6)moved=true;};addEventListener('pointermove',onMove,{passive:true});
   const onBlur=()=>{if(!down)mx=my=-999;};addEventListener('blur',onBlur);
-  const blocked=el=>el&&el.closest&&el.closest('a,button,input,textarea,select,label,[role=\"button\"],.ab-exprow,.ab-btn');
+  const blocked=el=>el&&el.closest&&el.closest('a,button,input,textarea,select,label,[role=\"button\"],.ab-exprow,.ab-btn,.hpa-card');
   const onDown=e=>{if(ACT!=='life'&&ACT!=='idle')return;const el=document.elementFromPoint(e.clientX,e.clientY);if(blocked(el))return;ptr(e);
     const bal=blips.find(b=>b.item==='balloon'&&Math.hypot(mx-(b.x+4),my-(b.y-90-b.hop))<24);
     if(bal){down=true;downX=mx;downY=my;downT=t;moved=false;bal.item=null;bal.act='sad';bal.actT=7;bal.needBalloon=true;bal.bubble='sob';bal.iact=null;bal.exp='surprise';popfx(bal.x+4,bal.y-90-bal.hop,bal.acc);return;}
@@ -269,7 +274,7 @@ export function createBlips(cv, opts){
     if(actT>7.4)startReveal();}
   function startReveal(){ACT='reveal';actT=0;rocket=null;}
   function runFilm(dt){actT+=dt;
-    if(ACT==='spawn'){if(actT>5.5&&blips.every(b=>b.born>=0.99)){ACT='life';actT=0;}}
+    if(ACT==='spawn'){if(actT>5.5&&blips.every(b=>b.born>=0.99)){ACT=film?'life':'idle';actT=0;}}
     else if(ACT==='life'){if(actT>13)startBuild();}
     else if(ACT==='build'){if((rocket&&rocket.tiles.every(tl=>tl.placed))||actT>26)startMagic();}
     else if(ACT==='magic'){if(sudo)runMagic(dt);else startReveal();}
@@ -328,7 +333,7 @@ export function createBlips(cv, opts){
     if(soot>0){const cx=W/2,cy=H*0.5;ctx.fillStyle='rgba(80,80,80,'+(soot*0.55)+')';for(let k=0;k<12;k++){ctx.beginPath();ctx.arc(cx+rand(-52,52),cy+rand(-52,30),rand(6,16),0,7);ctx.fill();}}
     if(ACT==='reveal'||ACT==='awe')drawBadge(stageC.x,stageC.y,badge.s);}
 
-  function loop(now){if(stopped)return;raf=requestAnimationFrame(loop);if(document.hidden){last=now;return;}if(now-last<22)return;const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;_dt=dt;
+  function loop(now){if(stopped)return;raf=requestAnimationFrame(loop);if(document.hidden||paused){last=now;return;}if(now-last<22)return;const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;_dt=dt;
     mvx=mx-pmx;mvy=my-pmy;pmx=mx;pmy=my;flash=Math.max(0,flash-dt);if(ACT!=='idle'&&t-rectT>0.18){stageC=passCenter();rectT=t;}runFilm(dt);if(morph!==lastReveal){setPassReveal(morph);lastReveal=morph;}
     ctx.clearRect(0,0,W,H);
     paints.forEach(paintFx);
@@ -366,7 +371,7 @@ export function createBlips(cv, opts){
   }
   const onResize=()=>{resize();};
   resize();init();initProps();addEventListener('resize',onResize);raf=requestAnimationFrame(loop);
-  const api={destroy(){stopped=true;cancelAnimationFrame(raf);removeEventListener('resize',onResize);removeEventListener('pointermove',onMove);removeEventListener('pointerdown',onDown);removeEventListener('pointerup',onUp);removeEventListener('blur',onBlur);setPassReveal(1);if(typeof window!=='undefined'&&window.__blipsDestroy===api.destroy)window.__blipsDestroy=null;}};
+  const api={setPaused(v){paused=!!v;},destroy(){stopped=true;cancelAnimationFrame(raf);removeEventListener('resize',onResize);removeEventListener('pointermove',onMove);removeEventListener('pointerdown',onDown);removeEventListener('pointerup',onUp);removeEventListener('blur',onBlur);setPassReveal(1);if(typeof window!=='undefined'&&window.__blipsDestroy===api.destroy)window.__blipsDestroy=null;}};
   if(typeof window!=='undefined')window.__blipsDestroy=api.destroy;
   return api;
 

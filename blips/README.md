@@ -1,8 +1,9 @@
-# The Blips — parked
+# The Blips
 
-A self-contained "living crew" hero animation. **Currently NOT used on the site** —
-it's parked here so the portfolio stays clean. Everything you need to understand it,
-play with it, or ship it back into the site lives in this folder.
+A self-contained "living crew" hero animation. **Live on the home page** in ambient
+mode: `src/components/BlipsLayer.tsx` imports `blipsEngine.ts` from this folder with
+`film: false`, so the crew wanders beside the hero copy and the Developer Pass is never
+hidden. The full film and the re-shipping steps below describe the original version.
 
 ---
 

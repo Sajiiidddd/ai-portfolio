@@ -1,7 +1,7 @@
 # Sajid Tamboli — Website Content
 
 ## Positioning
-AI/ML engineer in Pune who ships production intelligence and teaches it. Tagline: "Strong with the Source — both the Force and open source." He doesn't just train models — he ships them, from a patented NLP system running across five factory floors to production GraphRAG agents serving 150+ knowledge bases. Founded and taught a 150+ member AI/ML club.
+AI/ML engineer in Pune who ships production intelligence and teaches it. Tagline: "Strong with the Source — both the Force and open source." He doesn't just train models — he ships them, from a patented NLP system used by five Tata Motors departments to production GraphRAG agents grounded in 150+ knowledge-base articles. Founded and taught a 150+ member AI/ML club.
 
 ## Projects gallery
 - F1 Strategy OS (open source, live): f1-strategy-dashboard.vercel.app · github.com/Sajiiidddd/F1-Prediction · huggingface.co/spaces/Susjid/F1-Neural-Strategist-API.

@@ -55,7 +55,7 @@ _Feature-level companion to `DEPLOYMENT.md` (full runbook), `docs/INTEGRATIONS.m
 - **Accessibility** (rounds 1 & 2): skip link, focus rings, `prefers-reduced-motion`,
   coarse-pointer cursor fallback, AA muted text, single `<main>`, nav labelled,
   horizontal-overflow guard. Remaining: a screen-reader walkthrough on real AT.
-- **Blips** parked in `blips/` with a ship-it-back README.
+- **Blips** live on the home page in ambient mode (engine and notes in `blips/`).
 
 ---
 

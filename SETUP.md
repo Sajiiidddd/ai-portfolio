@@ -208,12 +208,12 @@ npm outdated                        # review dependency drift occasionally
 - **Motifs**: project animations live in each page's `motifEngine`; blog hero
   art is generated per-post, themed by tags, seeded by slug (`BlogMotif.tsx`).
 
-- **Blips hero — PARKED (not on the site)**: removed from `src/app/page.tsx`;
-  the whole project (React port `BlipsLayer.tsx` + `blipsEngine.ts`, plus the
-  standalone `blips-playground.html` and `blips-hero.html`) now lives in the
-  top-level `blips/` folder with a `README.md` explaining what it is and exactly
-  how to ship it back in. `blips/` is in `tsconfig.json`'s `exclude` so it stays
-  out of the build. The home page shows the Developer Pass normally again.
+- **Blips hero — ACTIVE again on the site**: the Developer Pass shows immediately and the
+  crew boots and wanders in the space beside the hero copy
+  (`src/components/BlipsLayer.tsx`). It is skipped below 1100px and for
+  reduced motion, and pauses when the hero scrolls away. The engine is imported
+  from `blips/blipsEngine.ts`, so that file **is** part of the build. The ~50s
+  build/wizard film is off (`film: false`) because it hid the pass while it played.
 - **Comment likes (hearts)**: new `CommentLike` model (one heart per anonymous
   identity per comment, `@@unique([userId, commentId])`). Toggle endpoint
   `POST /api/blogs/[id]/comments/[commentId]/like` mirrors the votes route

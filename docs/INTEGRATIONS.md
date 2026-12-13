@@ -116,7 +116,7 @@ The hero's "ask the pass anything" agent. Grounded on three sources, assembled i
    Studio — free tier, generous limits). In `.env`:
    ```
    GEMINI_API_KEY="AIza..."
-   GEMINI_MODEL="gemini-2.0-flash"
+   GEMINI_MODEL="gemini-3.5-flash-lite"
    GITHUB_USERNAME="Sajiiidddd"
    ```
 2. (Optional) `GITHUB_TOKEN` — a fine-grained PAT raises the GitHub rate limit

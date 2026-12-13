@@ -1,4 +1,5 @@
 # Hero Concept — "The Build Crew"
+
 ### A living, expressive minion theatre for the home page
 
 > Logline: A crew of little AI minions boot up, scatter across the screen, forage the tools from the toolkit, haul them home and build something — until a bumbling minion-magician puffs it all away in a blast to his own face, and the real Developer Pass appears. The crew goes *yay*.
@@ -14,6 +15,7 @@ One species, many personalities. They share a silhouette so the screen reads as 
 Base body: the scanning-visor agent — a bone pixel body, a dark visor slit with one expressive "eye" dot, antenna, bracket arms, stubby legs. Working name for the species: **"the Crew"** (alt names to pick from below).
 
 Shared anatomy we animate for expression:
+
 - **Eye dot** — position = where they look (tracks cursor, blocks, each other); shape = mood (dot = neutral, ring = surprise, arc = happy, flat line = strain/blink).
 - **Antenna tip** — lights in their accent colour; flickers when "thinking", droops when tired.
 - **Arms** — raise to carry, flex to lift heavy, throw up to cheer.
@@ -52,22 +54,22 @@ Shared anatomy we animate for expression:
 
 Each carries a real tool from your toolkit (the "blocks"), so the build literally assembles your stack.
 
-| # | Name | Carries (block) | Personality | Signature behaviour | Expression tell | Reveal reaction |
-|---|------|------------------|-------------|----------------------|------------------|------------------|
-| 1 | **Pyo** | Python | Eager generalist, overcommits | Sprints first, overshoots, juggles two blocks, drops one | Wide bright eye, always "on" | Front-row jumping |
-| 2 | **Torch** | PyTorch | The muscle / gym bro | Grabs the heaviest block, flexes before lifting | Determined squint + sweat drop | Flex pose |
-| 3 | **Tensor** | TensorFlow | Torch's rival twin | Races Torch to out-lift, sulks if beaten | Smug half-eye | Arm-wrestles Torch |
-| 4 | **Faiss** | FAISS / vectors | The speedster scout | Zigzag dash (nearest-neighbour), fastest forager | Motion-blur eye | Victory lap |
-| 5 | **Docky** | Docker | Neat-freak organiser | Aligns every block perfectly, fixes others' messes | Calm, content arc | Tidies the confetti |
-| 6 | **Nimbus** | AWS / cloud | Dreamy, lazy, floaty | Drifts upward, gets distracted, slow drags | Sleepy half-lidded eye | Floats up, happy |
-| 7 | **Emcee** | MCP | The connector / social | Relays blocks between minions, never carries far | Chatty wink | Hi-fives everyone |
-| 8 | **Rooty** | GraphRAG | The librarian/thinker | Links blocks with graph lines, ponders placement | Thoughtful glint | Nods sagely |
-| 9 | **Query** | PostgreSQL | The dependable archivist | Slow but never drops; stacks in tidy rows | Steady, unblinking | Steady clap |
-| 10 | **Hugo** | Hugging Face | The friendly hugger | Hugs blocks & minions, causes traffic jams | Warm closed-eye smile | Group hug |
-| 11 | **Visio** | OpenCV | The watcher / paparazzi | Locks onto the cursor, follows it, bumps into things | Big tracking eye | Films the badge |
-| 12 | **Sonnet** | Claude | The clever poet | Graceful, helps stragglers, leaves tiny notes | Serene | Takes a bow |
-| 13 | **Kube** | Kubernetes · EKS | The foreman | Stands on a block, points, orchestrates the others | Authoritative brow | Salutes the badge |
-| ✦ | **Sudo** (magician) | the wand | Dramatic showman, overconfident | Late entrance, big bow, casts the puff — blast backfires | Grand → shocked → sooty sheepish grin | Sheepish bow |
+| #  | Name                      | Carries (block)   | Personality                     | Signature behaviour                                       | Expression tell                         | Reveal reaction     |
+| -- | ------------------------- | ----------------- | ------------------------------- | --------------------------------------------------------- | --------------------------------------- | ------------------- |
+| 1  | **Pyo**             | Python            | Eager generalist, overcommits   | Sprints first, overshoots, juggles two blocks, drops one  | Wide bright eye, always "on"            | Front-row jumping   |
+| 2  | **Torch**           | PyTorch           | The muscle / gym bro            | Grabs the heaviest block, flexes before lifting           | Determined squint + sweat drop          | Flex pose           |
+| 3  | **Tensor**          | TensorFlow        | Torch's rival twin              | Races Torch to out-lift, sulks if beaten                  | Smug half-eye                           | Arm-wrestles Torch  |
+| 4  | **Faiss**           | FAISS / vectors   | The speedster scout             | Zigzag dash (nearest-neighbour), fastest forager          | Motion-blur eye                         | Victory lap         |
+| 5  | **Docky**           | Docker            | Neat-freak organiser            | Aligns every block perfectly, fixes others' messes        | Calm, content arc                       | Tidies the confetti |
+| 6  | **Nimbus**          | AWS / cloud       | Dreamy, lazy, floaty            | Drifts upward, gets distracted, slow drags                | Sleepy half-lidded eye                  | Floats up, happy    |
+| 7  | **Emcee**           | MCP               | The connector / social          | Relays blocks between minions, never carries far          | Chatty wink                             | Hi-fives everyone   |
+| 8  | **Rooty**           | GraphRAG          | The librarian/thinker           | Links blocks with graph lines, ponders placement          | Thoughtful glint                        | Nods sagely         |
+| 9  | **Query**           | PostgreSQL        | The dependable archivist        | Slow but never drops; stacks in tidy rows                 | Steady, unblinking                      | Steady clap         |
+| 10 | **Hugo**            | Hugging Face      | The friendly hugger             | Hugs blocks & minions, causes traffic jams                | Warm closed-eye smile                   | Group hug           |
+| 11 | **Visio**           | OpenCV            | The watcher / paparazzi         | Locks onto the cursor, follows it, bumps into things      | Big tracking eye                        | Films the badge     |
+| 12 | **Sonnet**          | Claude            | The clever poet                 | Graceful, helps stragglers, leaves tiny notes             | Serene                                  | Takes a bow         |
+| 13 | **Kube**            | Kubernetes · EKS | The foreman                     | Stands on a block, points, orchestrates the others        | Authoritative brow                      | Salutes the badge   |
+| ✦ | **Sudo** (magician) | the wand          | Dramatic showman, overconfident | Late entrance, big bow, casts the puff — blast backfires | Grand → shocked → sooty sheepish grin | Sheepish bow        |
 
 ---
 
@@ -96,6 +98,7 @@ We approve at each stage before moving on, so we never thrash a 14-character bui
 ---
 
 ## 7. Open decisions (to lock before Stage 1)
+
 - **Species name:** "the Crew" · "Stackers" · "Shipmates" · "Cores" — or yours.
 - **What they build** before the magic: a **rocket/ship** (nods to "ship what's next") · your initials **ST** · a tower · the badge's rough outline.
 - **Playback:** auto-play the film once on load → then interactive idle (recommended) · or fully interactive sandbox with a "play story" button.
@@ -107,6 +110,7 @@ We approve at each stage before moving on, so we never thrash a 14-character bui
 The crew isn't choreographed frame-by-frame. Each minion has a few **trait dials**, and the comedy *emerges* from simple rules colliding — so no two visits look the same.
 
 **Trait dials (per minion, 0–1):**
+
 - `strength` — how many blocks it can carry (1, 2, or 3) and how fast under load.
 - `greed` — likelihood to grab extra blocks (and then struggle / drop one).
 - `laziness` — chance to slack: sit, nap, wander off, "work to rule".
@@ -114,6 +118,7 @@ The crew isn't choreographed frame-by-frame. Each minion has a few **trait dials
 - `pride` — how hard it shows off (flex, victory lap) and sulks when bested.
 
 **Emergent actions these produce (the "limitless possibilities"):**
+
 - Carry **1, 2 or 3** blocks; the greedy ones overload, wobble, and **drop one** mid-walk.
 - **Theft:** a mischievous minion snatches a block off a carrier; chase ensues.
 - **Slacking:** a lazy one downs tools and naps — until a **foreman/bossy** minion stomps over and **smacks it back to work** (it grumbles, complies).
@@ -123,6 +128,7 @@ The crew isn't choreographed frame-by-frame. Each minion has a few **trait dials
 - **The straggler:** one brings **nothing** the whole time, just supervises / gets in the way — and somehow still cheers loudest at the reveal.
 
 **Decisions locked:**
+
 - **Build:** a **rocket** assembled from the tool-blocks — pays off "ship what's next," then the magic swaps it for the badge.
 - **Playback:** **auto-play the ~20s film once**, then the crew **keeps living** — ongoing emergent plots (thefts, naps, rivalries, hand-offs, cursor games) with no fixed end. Not a static idle; a tiny world that keeps running. `prefers-reduced-motion` → skip to the badge with a calm still crew.
 - **Count:** 10–15 minions + Sudo the magician.

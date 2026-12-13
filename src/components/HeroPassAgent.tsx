@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 type Msg = { role: 'a' | 'u'; text: string; src?: string | null; typing?: boolean };
 
 const KB: { k: string[]; src: string; a: string }[] = [
-  { k: ['now', 'current', 'appzen', 'work', 'doing'], src: 'experience/appzen', a: "Right now I'm an Automation Intern on Global Support at AppZen, shipping an AI support chatbot to pre-production (Claude Sonnet 4.6 on AWS Bedrock). Hybrid GraphRAG across 150+ KBs; token cost down ~90%, fabrication 28%→<15%." },
+  { k: ['now', 'current', 'appzen', 'work', 'doing'], src: 'experience/appzen', a: "Right now I'm an Automation Intern on Global Support at AppZen, shipping an AI support chatbot to pre-production (Claude Sonnet 4.6 on AWS Bedrock). Hybrid GraphRAG across 150+ KB articles; token cost down ~90%, fabrication 28%→<15%." },
   { k: ['mcp', 'zendesk', 'protocol', 'guardrail'], src: 'projects/zendesk-mcp', a: "I built the Zendesk MCP that didn't exist — two open-source servers, 77+ tools, with guard-rails, 429-aware retries, bounded pagination, and a firewall against derailment. I also published MCP Deep Researcher (Springer · ICT4SD 2026)." },
   { k: ['patent', 'bom', 'tata', 'samiksha'], src: 'projects/bom-comparator', a: "My proudest ship is SAMIKSHA (patented) — an NLP BOM comparator at Tata Motors, live across 5 departments, cutting comparison from hours to 1–2 minutes at 100% accuracy." },
   { k: ['f1', 'formula', 'race', 'strategy'], src: 'projects/f1-strategy-os', a: "F1 Strategy OS is a 64-dim Transformer on 5 years of FastF1 telemetry, <45ms CPU inference, ~92% podium accuracy, with a Next.js dashboard." },
@@ -23,6 +23,9 @@ function canned(q: string) {
   for (const e of KB) { const s = e.k.reduce((a, w) => a + (t.includes(w) ? 1 : 0), 0); if (s > sc) { sc = s; best = e; } }
   return best && sc > 0 ? { a: best.a, src: best.src } : { a: GENERIC, src: null };
 }
+
+// Render **bold** as elements. Messages are visitor/model text, so never inject them as HTML.
+const withBold = (text: string) => text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part));
 
 export default function HeroPassAgent() {
   const [flipped, setFlipped] = useState(false);
@@ -128,7 +131,7 @@ export default function HeroPassAgent() {
             {msgs.map((m, i) => (
               <div key={i} className={`hpa-msg ${m.role}`}>
                 {m.role === 'a' && <span className="hpa-who">Sajid · agent</span>}
-                <span dangerouslySetInnerHTML={{ __html: m.text.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + (m.typing ? '<span style="opacity:.4">▍</span>' : '') }} />
+                <span>{withBold(m.text)}{m.typing && <span style={{ opacity: 0.4 }}>▍</span>}</span>
                 {m.src && <span className="hpa-src">↳ source: <b>{m.src}</b></span>}
               </div>
             ))}

@@ -3,7 +3,24 @@ import { rateLimit, ipOf } from '@/lib/ratelimit';
 import { getAgentContext } from '@/lib/agentContext';
 import { prisma } from '@/lib/prisma';
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+// GEMINI_MODEL wins, but Google retires models (404), so fall back to the default.
+const MODELS = [...new Set([process.env.GEMINI_MODEL || DEFAULT_MODEL, DEFAULT_MODEL])];
+
+async function generate(key: string, body: string): Promise<Response> {
+  let res!: Response;
+  for (const model of MODELS) {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body,
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (res.status !== 404) return res;
+    console.error(`[ask] gemini model "${model}" is unavailable`);
+  }
+  return res;
+}
 
 function log(question: string, answer: string | null, source: string, ip: string) {
   prisma.agentQuery.create({ data: { question, answer, source, ip } }).catch(() => {});
@@ -30,18 +47,11 @@ export async function POST(req: NextRequest) {
 
   try {
     const context = await getAgentContext();
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${key}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: SYSTEM }] },
-          contents: [{ role: 'user', parts: [{ text: `CONTEXT:\n${context}\n\nQUESTION: ${q}` }] }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 400, topP: 0.9 },
-        }),
-      },
-    );
+    const res = await generate(key, JSON.stringify({
+      system_instruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: 'user', parts: [{ text: `CONTEXT:\n${context}\n\nQUESTION: ${q}` }] }],
+      generationConfig: { temperature: 0.4, maxOutputTokens: 400, topP: 0.9 },
+    }));
     if (!res.ok) {
       console.error('[ask] gemini', res.status, await res.text().catch(() => ''));
       log(q, null, 'fallback', ipOf(req)); return NextResponse.json({ fallback: true });

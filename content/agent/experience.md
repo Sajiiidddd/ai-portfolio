@@ -20,5 +20,5 @@ Founded a 150+ member AI/ML club; ran 7+ workshops taking 100+ students through 
 fundamentals and PyTorch from scratch, including an AlexNet session with 100+ RSVPs.
 
 ## Education — ADYPU, B.Tech AI & Data Science (Minor: Robotics), 2023 — 2026
-CGPA 8.04 (Sem 7: 9.40), graduating May 2026. Coursework: DSA, DBMS, OS, Deep
+CGPA 8.3 (Semester 8: 9.90), graduated 2026. Coursework: DSA, DBMS, OS, Deep
 Learning, NLP, Computer Vision, Robotics, LLMs.

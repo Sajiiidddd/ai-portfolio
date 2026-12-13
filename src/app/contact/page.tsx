@@ -184,7 +184,7 @@ export default function ContactPage() {
               <div className="m"><span className="k">Intent</span><span className="v">{cfg.label}</span></div>
               <div className="m"><span className="k">Response</span><span className="v">~24 hours</span></div>
               <div className="m"><span className="k">Based in</span><span className="v">Pune, India</span></div>
-              <div className="m"><span className="k">Status</span><span className="avail"><span className="d" />Available 2026</span></div>
+              <div className="m"><span className="k">Status</span><span className="avail"><span className="d" />Open to opportunities</span></div>
             </div>
             <div className="lines">
               <div className="lh">Or reach me directly</div>

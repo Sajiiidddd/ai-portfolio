@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { pixel, mono, grotesk } from "@/app/fonts";
+import BlipsLayer from "@/components/BlipsLayer";
 import HeroPassAgent from "@/components/HeroPassAgent";
 
 type Project = {
@@ -89,7 +90,7 @@ const stats = [
   { n: "77+", l: "MCP tools shipped" },
   { n: "−90%", l: "Token cost (caching)" },
   { n: "150+", l: "Students mentored" },
-  { n: "09", l: "Builds shipped" },
+  { n: "10", l: "Builds shipped" },
 ];
 
 type ResearchItem = { status: "published" | "patent" | "archived"; badge: string; title: string; venue: string; year: string; body: string; link?: string };
@@ -279,8 +280,6 @@ export default function IndexPage() {
   const [active, setActive] = useState<Project | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
 
-  const tiltRef = useRef<HTMLDivElement | null>(null);
-  const passRef = useRef<HTMLDivElement | null>(null);
   const dotRef = useRef<HTMLDivElement | null>(null);
   const ringRef = useRef<HTMLDivElement | null>(null);
   const clockRef = useRef<HTMLSpanElement | null>(null);
@@ -348,33 +347,6 @@ export default function IndexPage() {
     return () => { io.disconnect(); timers.forEach((iv) => clearInterval(iv)); };
   }, []);
 
-  // 3D pass tilt — only runs the rAF while the pointer is over the stage
-  useEffect(() => {
-    if (passHidden) return;
-    let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, alive = false;
-    const stage = passRef.current?.parentElement;
-    const step = () => {
-      cx += (tx - cx) * 0.12; cy += (ty - cy) * 0.12;
-      if (tiltRef.current) tiltRef.current.style.transform = `rotateY(${cx * 16}deg) rotateX(${-cy * 16}deg)`;
-      if (Math.abs(tx - cx) < 0.001 && Math.abs(ty - cy) < 0.001 && tx === 0 && ty === 0) { alive = false; return; }
-      raf = requestAnimationFrame(step);
-    };
-    const kick = () => { if (!alive) { alive = true; raf = requestAnimationFrame(step); } };
-    const onMove = (e: MouseEvent) => {
-      const el = passRef.current; if (!el) return;
-      const r = el.getBoundingClientRect();
-      const px = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-      const py = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-      tx = Math.max(-1, Math.min(1, px)); ty = Math.max(-1, Math.min(1, py));
-      el.style.setProperty("--gx", `${50 + px * 30}%`);
-      el.style.setProperty("--gy", `${40 + py * 30}%`);
-      kick();
-    };
-    const onLeave = () => { tx = 0; ty = 0; kick(); };
-    stage?.addEventListener("mousemove", onMove); stage?.addEventListener("mouseleave", onLeave);
-    return () => { stage?.removeEventListener("mousemove", onMove); stage?.removeEventListener("mouseleave", onLeave); cancelAnimationFrame(raf); };
-  }, [passHidden]);
-
   useEffect(() => {
     if (!active || !drawerCanvas.current) return;
     const cv = drawerCanvas.current; cv.width = Math.min(560, innerWidth); cv.height = 200;
@@ -407,10 +379,11 @@ export default function IndexPage() {
 
 
       <section className="ab-wrap ab-hero">
+        <BlipsLayer />
         <div className="ab-hleft">
           <div className="ab-eyebrow"><span className="ab-pulse" />About · Strong with the Source</div>
           <h1 className="ab-display ab-h1">SAJID<br />TAMBOLI</h1>
-          <p className="ab-bio">I&apos;m an AI/ML engineer based in Pune. I don&apos;t just train models — I ship them. From a <b>patented NLP system</b> running across five factory floors to production <b>GraphRAG</b> agents serving 150+ knowledge bases, I build intelligence that holds up under real load. I also founded and taught a 150+ member AI/ML club. Strong with the Source — both the Force and open source.</p>
+          <p className="ab-bio">I&apos;m an AI/ML engineer based in Pune. I don&apos;t just train models — I ship them. From a <b>patented NLP system</b> used by five Tata Motors departments to production <b>GraphRAG</b> agents grounded in 150+ knowledge-base articles, I build intelligence that holds up under real load. I also founded and taught a 150+ member AI/ML club. Strong with the Source — both the Force and open source.</p>
           <div className="ab-cta">
             <a className="ab-btn solid" href="https://drive.google.com/file/d/1dsQ68O5jGJnARZ-Iyz-LewcEGRuH9JER/view?usp=sharing" target="_blank" rel="noopener">Download résumé ↓</a>
             <button className="ab-btn ghost" onClick={() => setPassHidden(h => !h)}>{passHidden ? "Show pass ▸" : "Hide pass ✕"}</button>
@@ -594,6 +567,10 @@ export default function IndexPage() {
         .ab-btn.solid{background:#ece9e1;color:#0a0a0a}.ab-btn.solid:hover{opacity:.82}
         .ab-btn.ghost{border:1px solid rgba(236,233,225,.18)}.ab-btn.ghost:hover{border-color:#ece9e1}
 
+        .ab-hleft,.ab-stage{position:relative;z-index:1}
+        .ab-crew{position:absolute;z-index:0;top:0;bottom:0;left:560px;right:calc(50% - 50vw);pointer-events:none;overflow:hidden}
+        .ab-crew canvas{display:block}
+        @media(max-width:1099px){.ab-crew{display:none}}
         .ab-stage{display:flex;align-items:center;justify-content:center;perspective:1300px;min-height:520px}
         .ab-tilt{transition:transform .25s cubic-bezier(.16,1,.3,1);transform-style:preserve-3d}
         .ab-float{animation:abf 6s ease-in-out infinite;transform-style:preserve-3d}

@@ -4,9 +4,6 @@ const nextConfig = {
   // Optional integrations — kept external so the build never fails when they aren't
   // installed. They're lazy-loaded at runtime only when their env keys are set.
   serverExternalPackages: ['nodemailer', 'resend', '@upstash/ratelimit', '@upstash/redis'],
-  typescript: {
-    ignoreBuildErrors: true, 
-  },
   images: {
     remotePatterns: [
       {

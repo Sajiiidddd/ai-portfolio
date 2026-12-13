@@ -236,7 +236,7 @@ export default function RecommendationsClient() {
 
   return (
     <main className={`${pixel.variable} ${mono.variable} ${grotesk.variable} rec-root`}>
-      <nav className="rec-nav" aria-label="Primary"><a href="/"><b>Sajid Tamboli</b> · AI / ML Engineer</a><span><a href="/">About</a> · <a href="/projects">Work</a> · <a href="/blogs">Writing</a> · <a href="/toolkit">Toolkit</a> · <a href="/recommendations" className="on">Recs</a></span></nav>
+      <nav className="rec-nav" aria-label="Primary"><a href="/"><b>Sajid Tamboli</b> · AI / ML Engineer</a><span><a href="/">About</a> · <a href="/projects">Work</a> · <a href="/blogs">Writing</a> · <a href="/toolkit">Toolkit</a> · <a href="/contact">Contact</a> · <a href="/recommendations" className="on">Recs</a></span></nav>
       <div className="rec-wrap">
         <div className="rec-eyebrow"><span className="rec-pulse" />Recommend me · the leaderboard game</div>
         <h1 className="rec-h1">ON ROTATION</h1>

@@ -1,118 +1,67 @@
-Sure! Here's a clean and professional `README.md` for your portfolio/blog/AI projects site — assuming you're showcasing your work (like your blog, Picasso, Colab tips, etc.) using **Next.js + Prisma + PostgreSQL** and deploying it soon.
+# Sajid Tamboli — Portfolio
 
----
+The source for **[sajid-tamboli-portfolio.vercel.app](https://sajid-tamboli-portfolio.vercel.app)**: my projects, writing and toolkit as an AI/ML engineer, plus an agent you can ask about my work.
 
-### 📁 `README.md`
+## What's in it
 
-````markdown
-# 🚀 Sajid Tamboli – AI-Powered Developer Portfolio
+- **Portfolio agent**: the Developer Pass on the home page flips into a chat. Answers come from Gemini, grounded in `content/agent/*.md`, my public GitHub READMEs and recent posts.
+- **Projects**: case studies with canvas-drawn animations for each build.
+- **Writing**: a Markdown blog with comments, votes, RSS and email subscriptions (double opt-in).
+- **Recommendations**: a leaderboard where visitors add and vote on films and songs.
+- **Admin**: a password-protected dashboard for posts, comments, subscribers and agent questions.
 
-Welcome to the official repository of my personal portfolio and blog — a creatively engineered space where I share AI projects, development tips, and high-impact learnings from my journey as a Machine Learning & Full Stack enthusiast.
+## Stack
 
----
+Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS · PostgreSQL + Prisma · Gemini · Playwright · Vercel
 
-## 🧠 Tech Stack
+## Run it locally
 
-- **Framework:** Next.js 15
-- **Styling:** Tailwind CSS
-- **Database:** PostgreSQL + Prisma ORM
-- **API Routes:** REST (with Next.js API handlers)
-- **Markdown Support:** React Markdown + remark-gfm
-- **Deployment:** Vercel / Render (optional)
-
----
-
-## ✨ Features
-
-- 🧾 **Dynamic Blog System**: Powered by Prisma and Markdown rendering.
-- 🧠 **AI Projects Showcase**: Like PICASSO (Emotion-to-Art Generator), LIPNET, and more.
-- 💡 **Scroll-based Visuals**: Star Wars-style text crawl, creative image stack, and interactive UI.
-- ⚡ **Resume Button**: Triggered by scroll with smooth animation.
-- 🌌 **Framer Motion**: For delightful micro-interactions.
-- 💬 **Voting + Comments**: Built-in upvote/downvote system for blogs.
-
----
-
-## 📚 Getting Started
-
-### 1. Clone the repository
+You need Node 20+ and PostgreSQL (or Docker).
 
 ```bash
-git clone https://github.com/your-username/your-repo-name.git
-cd your-repo-name
-````
-
-### 2. Install dependencies
-
-```bash
+git clone https://github.com/Sajiiidddd/ai-portfolio.git
+cd ai-portfolio
 npm install
-# or
-yarn
+npm run db:up            # starts Postgres in Docker; skip if you have your own
 ```
 
-### 3. Setup environment
-
-Create a `.env` file at the root:
+Create a `.env` with at least these values:
 
 ```env
-DATABASE_URL="postgresql://user:password@localhost:5432/blogdb"
+DATABASE_URL="postgresql://portfolio:portfolio@localhost:5432/portfolio"
+DIRECT_URL="postgresql://portfolio:portfolio@localhost:5432/portfolio"
+NEXT_PUBLIC_BASE_URL="http://localhost:3000"
+IDENTITY_SECRET="a-long-random-string"
+ADMIN_PASSWORD="choose-one"
 ```
 
-### 4. Run the database migration + seed
+Then create the tables, add the sample posts and start the site:
 
 ```bash
-npx prisma migrate dev --name init
-npx prisma db seed
-```
-
-### 5. Start the dev server
-
-```bash
+npx prisma migrate dev
+npm run db:seed
 npm run dev
 ```
 
----
+Email, the agent, movie and song search, bot protection and durable rate limiting are optional, and each turns on when its keys are set. [DEPLOYMENT.md](DEPLOYMENT.md) lists every variable.
 
-## 📝 Blog Format (Markdown Supported)
+## Checks
 
-Blog content is written in Markdown with support for:
-
-* Headers (`## Title`)
-* Lists (`- item`)
-* Code blocks (via triple backticks)
-* Links and images
-* Line breaks with `  ` or `\n`
-
----
-
-## 📦 Project Structure
-
-```
-/components       → Reusable UI components (Hero, Footer, ScrollStack, etc.)
-/pages            → Next.js pages and API routes
-/prisma           → Prisma schema and seed
-/public/images    → Blog and visual content
-/lib              → Prisma client, utilities
+```bash
+npm run typecheck
+npm run e2e              # writes test posts and comments, so use a local database
 ```
 
----
+## More documentation
 
-## 📄 License
+- [DEPLOYMENT.md](DEPLOYMENT.md): environment variables and deploying to Vercel
+- [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md): email, Turnstile and Upstash setup
+- [SETUP.md](SETUP.md): development notes
 
-MIT License — see the [LICENSE](./LICENSE) file for full info.
+## License
 
----
+[MIT](LICENSE)
 
-## 🧑‍💻 Author
+## Contact
 
-**Sajid Tamboli**
-AI Jedi | Guardian of the Neural Force
-[LinkedIn](https://www.linkedin.com/in/sajid-tamboli) • [GitHub](https://github.com/your-username) • [Twitter](https://twitter.com/your-handle)
-
----
-
-> ✨ “Build with intention, automate with wisdom, and always trust the model... but verify it with a lightsaber (or maybe a confusion matrix).”
-
-```
-
-
+[LinkedIn](https://www.linkedin.com/in/sajid-tamboli-b505022a8/) · [GitHub](https://github.com/Sajiiidddd)
