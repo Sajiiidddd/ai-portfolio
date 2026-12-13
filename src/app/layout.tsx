@@ -3,6 +3,7 @@ import { Inter, Space_Grotesk } from 'next/font/google'
 import { HoverProvider } from '@/components/HoverContext'
 import BackgroundPreview from '@/components/BackgroundPreview' // Check path if needed
 import { ClientProvider } from '@/components/ClientProvider'
+import StyledJsxRegistry from '@/components/StyledJsxRegistry'
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata } from 'next'
 import { SITE_URL, SITE_NAME, SITE_TAGLINE, SITE_DESCRIPTION, SITE_HANDLE, GITHUB_URL } from '@/lib/site'
@@ -47,19 +48,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${inter.variable} ${spaceGrotesk.variable} font-sans bg-black text-white`}>
         <a href="#main" className="skip-link">Skip to content</a>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-        <HoverProvider>
-          <ClientProvider>
-            {/* BackgroundPreview handles the footer hover color changes */}
-            <BackgroundPreview />
+        <StyledJsxRegistry>
+          <HoverProvider>
+            <ClientProvider>
+              {/* BackgroundPreview handles the footer hover color changes */}
+              <BackgroundPreview />
             
-            {/* 🚨 CRITICAL FIX: Removed "max-w-3xl mx-auto px-4" 
-                Changed to "w-full min-h-screen relative" 
-            */}
-            <div id="main" className="w-full min-h-screen relative overflow-x-hidden">
-              {children}
-            </div>
-          </ClientProvider>
-        </HoverProvider>
+              {/* 🚨 CRITICAL FIX: Removed "max-w-3xl mx-auto px-4" 
+                  Changed to "w-full min-h-screen relative" 
+              */}
+              <div id="main" className="w-full min-h-screen relative overflow-x-hidden">
+                {children}
+              </div>
+            </ClientProvider>
+          </HoverProvider>
+        </StyledJsxRegistry>
         <Analytics />
       </body>
     </html>

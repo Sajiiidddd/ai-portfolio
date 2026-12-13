@@ -16,7 +16,7 @@ type Blog = {
 };
 
 const fmt = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 export default function WritingClient({ blogs }: { blogs: Blog[] }) {
   const dotRef = useRef<HTMLDivElement | null>(null);

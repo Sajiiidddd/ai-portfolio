@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { pixel, mono, grotesk } from "@/app/fonts";
+import { useHydrated } from "@/hooks/useHydrated";
 
 const EMAIL = "tambolisajid65@gmail.com";
 
@@ -67,6 +68,7 @@ const PixGlyph = ({ pat }: { pat: string[] }) => (
 );
 
 export default function ContactPage() {
+  const ready = useHydrated();
   const [intent, setIntent] = useState<string>("hire");
   const [vals, setVals] = useState<Record<string, string>>({ msg: intents.hire.tpl });
   const [copied, setCopied] = useState(false);
@@ -157,12 +159,12 @@ export default function ContactPage() {
               {[...baseFields, ...cfg.extra].map((f) => (
                 <div key={intent + f.id} className={`field ${f.half ? "" : "full"}`}>
                   <label htmlFor={f.id}>{f.label}</label>
-                  <input id={f.id} placeholder={f.ph} value={vals[f.id] || ""} onChange={(e) => set(f.id, e.target.value)} onMouseEnter={hot} onMouseLeave={cold} />
+                  <input id={f.id} disabled={!ready} placeholder={f.ph} value={vals[f.id] || ""} onChange={(e) => set(f.id, e.target.value)} onMouseEnter={hot} onMouseLeave={cold} />
                 </div>
               ))}
               <div key={intent + "msg"} className="field full">
                 <label htmlFor="msg">Message</label>
-                <textarea id="msg" rows={6} value={vals.msg || ""} onChange={(e) => set("msg", e.target.value)} onMouseEnter={hot} onMouseLeave={cold} />
+                <textarea id="msg" rows={6} disabled={!ready} value={vals.msg || ""} onChange={(e) => set("msg", e.target.value)} onMouseEnter={hot} onMouseLeave={cold} />
               </div>
             </div>
 

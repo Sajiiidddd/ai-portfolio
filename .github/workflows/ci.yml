@@ -29,7 +29,8 @@ jobs:
         run: npm run build
 
   e2e:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest is now 26.04, which our Playwright version can't install browsers on.
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16

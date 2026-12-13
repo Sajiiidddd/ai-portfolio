@@ -1,6 +1,8 @@
 # Experience
 
-## AppZen — Automation Intern, Global Support (Feb 2026 — present)
+## AppZen — AI & Automation Engineer I, full-time (Feb 2026 — present)
+Joined as an Automation Intern on the Global Support team in February 2026 and converted
+to a full-time engineer later that year. Sajid is no longer an intern.
 Shipping an AI support chatbot to pre-production on an OpenAI → AWS Bedrock migration
 (Claude Sonnet 4.6). Hybrid GraphRAG retrieval (FAISS + BM25 + NetworkX, fused via
 Reciprocal Rank Fusion) across 150+ knowledge-base articles. Prompt caching cut token

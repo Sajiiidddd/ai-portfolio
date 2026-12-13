@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 type Msg = { role: 'a' | 'u'; text: string; src?: string | null; typing?: boolean };
 
 const KB: { k: string[]; src: string; a: string }[] = [
-  { k: ['now', 'current', 'appzen', 'work', 'doing'], src: 'experience/appzen', a: "Right now I'm an Automation Intern on Global Support at AppZen, shipping an AI support chatbot to pre-production (Claude Sonnet 4.6 on AWS Bedrock). Hybrid GraphRAG across 150+ KB articles; token cost down ~90%, fabrication 28%→<15%." },
+  { k: ['now', 'current', 'appzen', 'work', 'doing'], src: 'experience/appzen', a: "Right now I'm an AI & Automation Engineer I at AppZen — I joined as an Automation Intern in February 2026 and converted to full-time — shipping an AI support chatbot to pre-production (Claude Sonnet 4.6 on AWS Bedrock). Hybrid GraphRAG across 150+ KB articles; token cost down ~90%, fabrication 28%→<15%." },
   { k: ['mcp', 'zendesk', 'protocol', 'guardrail'], src: 'projects/zendesk-mcp', a: "I built the Zendesk MCP that didn't exist — two open-source servers, 77+ tools, with guard-rails, 429-aware retries, bounded pagination, and a firewall against derailment. I also published MCP Deep Researcher (Springer · ICT4SD 2026)." },
   { k: ['patent', 'bom', 'tata', 'samiksha'], src: 'projects/bom-comparator', a: "My proudest ship is SAMIKSHA (patented) — an NLP BOM comparator at Tata Motors, live across 5 departments, cutting comparison from hours to 1–2 minutes at 100% accuracy." },
   { k: ['f1', 'formula', 'race', 'strategy'], src: 'projects/f1-strategy-os', a: "F1 Strategy OS is a 64-dim Transformer on 5 years of FastF1 telemetry, <45ms CPU inference, ~92% podium accuracy, with a Next.js dashboard." },

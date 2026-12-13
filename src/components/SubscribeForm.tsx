@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import Turnstile from './Turnstile';
+import { useHydrated } from '@/hooks/useHydrated';
 
 const MONO = { fontFamily: 'var(--font-mono), monospace' } as const;
 
 type Status = 'idle' | 'loading' | 'done' | 'error';
 
 export default function SubscribeForm() {
+  const ready = useHydrated();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [website, setWebsite] = useState(''); // honeypot
@@ -59,7 +61,7 @@ export default function SubscribeForm() {
         <div className="flex flex-col gap-3">
           <div className="flex flex-col sm:flex-row gap-3 max-w-2xl">
             <input
-              type="text" value={name} onChange={(e) => setName(e.target.value)}
+              type="text" disabled={!ready} value={name} onChange={(e) => setName(e.target.value)}
               placeholder="Name (optional)"
               className="w-full sm:w-[34%] bg-[#0c0c0c] border border-white/[0.12] rounded-[5px] px-3.5 py-3 text-sm text-[#ece9e1] placeholder-[#55554f] focus:border-white/50 focus:outline-none transition-colors"
             />
@@ -69,7 +71,7 @@ export default function SubscribeForm() {
               style={{ position: 'absolute', left: '-9999px', height: 0, width: 0, opacity: 0 }}
             />
             <input
-              type="email" value={email} onChange={(e) => { setEmail(e.target.value); if (status === 'error') setStatus('idle'); }}
+              type="email" disabled={!ready} value={email} onChange={(e) => { setEmail(e.target.value); if (status === 'error') setStatus('idle'); }}
               onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
               placeholder="you@email.com"
               className="w-full sm:flex-1 bg-[#0c0c0c] border border-white/[0.12] rounded-[5px] px-3.5 py-3 text-sm text-[#ece9e1] placeholder-[#55554f] focus:border-white/50 focus:outline-none transition-colors"

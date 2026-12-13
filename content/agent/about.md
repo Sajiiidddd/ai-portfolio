@@ -1,6 +1,7 @@
 # About Sajid Tamboli
 
-Sajid Tamboli is an AI/ML engineer based in Pune, India. His tagline: "Strong with
+Sajid Tamboli is an AI/ML engineer based in Pune, India, working full-time as an AI &
+Automation Engineer I at AppZen. His tagline: "Strong with
 the Source — both the Force and open source." He doesn't just train models; he ships
 them to production. He graduated in 2026 with a B.Tech in Artificial Intelligence & Data
 Science (Minor: Robotics) from ADYPU, CGPA 8.3 (Semester 8: 9.90).

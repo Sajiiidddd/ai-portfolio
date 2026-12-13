@@ -105,8 +105,8 @@ const research: ResearchItem[] = [
 
 type ExpItem = { org: string; role: string; range: string; now?: boolean; body: string; stats: { v: string; k: string }[] };
 const experience: ExpItem[] = [
-  { org: "AppZen", role: "Automation Intern \u00b7 Global Support", range: "Feb 2026 \u2014 Present", now: true,
-    body: "Shipping an AI support chatbot to pre-production on an OpenAI \u2192 AWS Bedrock migration (Claude Sonnet 4.6) \u2014 hybrid GraphRAG retrieval (FAISS + BM25 + NetworkX, fused via Reciprocal Rank Fusion) across 150+ KB articles. Prompt caching cut token costs ~90%; fabrication driven 28.4% \u2192 \u226415%. Two open-source Zendesk MCP servers (77+ tools), an 8-schema Postgres backend with Row-Level Security \u2014 Docker \u2192 AWS ECR, deployed on Kubernetes (EKS) via Argo CD.",
+  { org: "AppZen", role: "AI & Automation Engineer I", range: "Feb 2026 \u2014 Present", now: true,
+    body: "Joined as an Automation Intern on Global Support and converted to full-time. Shipping an AI support chatbot to pre-production on an OpenAI \u2192 AWS Bedrock migration (Claude Sonnet 4.6) \u2014 hybrid GraphRAG retrieval (FAISS + BM25 + NetworkX, fused via Reciprocal Rank Fusion) across 150+ KB articles. Prompt caching cut token costs ~90%; fabrication driven 28.4% \u2192 \u226415%. Two open-source Zendesk MCP servers (77+ tools), an 8-schema Postgres backend with Row-Level Security \u2014 Docker \u2192 AWS ECR, deployed on Kubernetes (EKS) via Argo CD.",
     stats: [{ v: "77+", k: "MCP tools" }, { v: "\u221290%", k: "Token cost" }] },
   { org: "Tata Motors", role: "AIML Intern \u00b7 ECM", range: "Jul 2025 \u2014 Jan 2026",
     body: "Developed and patented SAMIKSHA (IP: CIP 20251027 TML 15884) \u2014 an AI-powered BOM Comparator adopted by ECM across CVBU, cutting comparison time from hours/days to 1\u20132 minutes at 100% accuracy across 20+ vehicle configurations. An optimised tree-traversal algorithm reduces ~10\u00b9\u2075 raw operations to ~2\u20133 lakh per BOM pair \u2014 projected to save 10,40,000 SMH/year across 5 departments.",

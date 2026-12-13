@@ -10,9 +10,9 @@ export function useAnonIdContext() {
 }
 
 export function ClientProvider({ children }: { children: React.ReactNode }) {
+  // Null on the server and until the first effect runs. Always render children:
+  // returning null here would strip every page's content out of the server HTML.
   const anonId = useAnonId();
-
-  if (!anonId) return null; // or a loader/spinner while anonId loads
 
   return (
     <AnonIdContext.Provider value={anonId}>

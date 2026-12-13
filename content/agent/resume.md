@@ -1,13 +1,14 @@
 # Sajid Tamboli — Résumé (authoritative source of truth)
 
-Contact: Pune 411016, India · +91 9922123867 · tambolisajid65@gmail.com · GitHub @Sajiiidddd · LinkedIn sajid-tamboli.
+Contact: Pune 411016, India · tambolisajid65@gmail.com · GitHub @Sajiiidddd · LinkedIn sajid-tamboli.
 
 ## Education
 Ajeenkya DY Patil School of Engineering, Lohegaon, Pune. B.Tech in Artificial Intelligence & Data Science, Minor in Robotics. Graduated June 2026. CGPA 8.26; Semester 8 GPA 9.90. Coursework: DSA, DBMS (SQL), OS, Deep Learning, NLP, Computer Vision, Robotics, Data Science, LLMs.
 
 ## Experience
 
-### AppZen — Automation Intern, Global Support (Feb 2026 – Present), Pune
+### AppZen — AI & Automation Engineer I, full-time (Feb 2026 – Present), Pune
+- Joined as an Automation Intern on the Global Support team (Feb 2026); converted to full-time later in 2026.
 - Shipped an AI support chatbot to pre-production (RCST; production go-live in progress) as part of an OpenAI → AWS Bedrock migration (Claude Sonnet 4.6) for legal/governance compliance.
 - Hybrid GraphRAG retrieval: FAISS vector + BM25 keyword + NetworkX graph BFS fused via Reciprocal Rank Fusion (RRF) across 150+ KB articles. SSE token streaming; prompt caching for ~90% token-cost reduction; a citation contract drove bot fabrication from 28.4% toward ≤15% on a 219-pair real-ticket benchmark.
 - Built and deployed two Zendesk MCP servers: a 17-tool docs-team server (ticket reads + Help Center draft/publish) and a 60+ tool full-power server (tickets, users, macros, triggers, SLAs, CSAT, webhooks + raw API escape hatch). Auto-pagination, rate-limit handling, HMAC webhook verification, and an incremental KB pipeline that hot-reloads the graph without a service restart.

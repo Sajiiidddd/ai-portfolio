@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Turnstile from './Turnstile';
+import { useHydrated } from '@/hooks/useHydrated';
 
 interface Comment {
   id: string;
@@ -51,6 +52,7 @@ function Avatar({ name }: { name: string }) {
 }
 
 export default function BlogComments({ blogId, initialComments = [] }: Props) {
+  const ready = useHydrated();
   const [comments, setComments] = useState<Comment[]>(initialComments);
   const [open, setOpen] = useState(true);
   const [author, setAuthor] = useState('');
@@ -218,6 +220,7 @@ export default function BlogComments({ blogId, initialComments = [] }: Props) {
             <div className="space-y-3">
               <input
                 type="text"
+                disabled={!ready}
                 value={author}
                 onChange={(e) => setAuthor(e.target.value)}
                 placeholder="Name (optional)"
@@ -235,6 +238,7 @@ export default function BlogComments({ blogId, initialComments = [] }: Props) {
               />
               <textarea
                 ref={textareaRef}
+                disabled={!ready}
                 value={content}
                 onChange={(e) => { setContent(e.target.value); setError(null); }}
                 onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleSubmit(); }}
