@@ -7,7 +7,7 @@ import { FiArrowUpRight } from 'react-icons/fi'
 const ResumeButton: React.FC = () => {
   return (
     <motion.a
-      href="/Sajid_Tamboli_AIML_Resume.pdf"
+      href="https://drive.google.com/file/d/1dsQ68O5jGJnARZ-Iyz-LewcEGRuH9JER/view?usp=sharing"
       target="_blank"
       rel="noopener noreferrer"
       

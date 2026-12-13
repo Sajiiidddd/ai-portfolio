@@ -105,8 +105,8 @@ const research: ResearchItem[] = [
 
 type ExpItem = { org: string; role: string; range: string; now?: boolean; body: string; stats: { v: string; k: string }[] };
 const experience: ExpItem[] = [
-  { org: "AppZen", role: "AI & Automation Engineer I", range: "Feb 2026 \u2014 Present", now: true,
-    body: "Joined as an Automation Intern on Global Support and converted to full-time. Shipping an AI support chatbot to pre-production on an OpenAI \u2192 AWS Bedrock migration (Claude Sonnet 4.6) \u2014 hybrid GraphRAG retrieval (FAISS + BM25 + NetworkX, fused via Reciprocal Rank Fusion) across 150+ KB articles. Prompt caching cut token costs ~90%; fabrication driven 28.4% \u2192 \u226415%. Two open-source Zendesk MCP servers (77+ tools), an 8-schema Postgres backend with Row-Level Security \u2014 Docker \u2192 AWS ECR, deployed on Kubernetes (EKS) via Argo CD.",
+  { org: "AppZen", role: "Automation Intern \u2192 AI & Automation Engineer I", range: "Feb 2026 \u2014 Present", now: true,
+    body: "Started on the Global Support team, now full-time. Shipping an AI support chatbot to pre-production on an OpenAI \u2192 AWS Bedrock migration (Claude Sonnet 4.6) \u2014 hybrid GraphRAG retrieval (FAISS + BM25 + NetworkX, fused via Reciprocal Rank Fusion) across 150+ KB articles. Prompt caching cut token costs ~90%; fabrication driven 28.4% \u2192 \u226415%. Two open-source Zendesk MCP servers (77+ tools), an 8-schema Postgres backend with Row-Level Security \u2014 Docker \u2192 AWS ECR, deployed on Kubernetes (EKS) via Argo CD.",
     stats: [{ v: "77+", k: "MCP tools" }, { v: "\u221290%", k: "Token cost" }] },
   { org: "Tata Motors", role: "AIML Intern \u00b7 ECM", range: "Jul 2025 \u2014 Jan 2026",
     body: "Developed and patented SAMIKSHA (IP: CIP 20251027 TML 15884) \u2014 an AI-powered BOM Comparator adopted by ECM across CVBU, cutting comparison time from hours/days to 1\u20132 minutes at 100% accuracy across 20+ vehicle configurations. An optimised tree-traversal algorithm reduces ~10\u00b9\u2075 raw operations to ~2\u20133 lakh per BOM pair \u2014 projected to save 10,40,000 SMH/year across 5 departments.",
@@ -115,8 +115,8 @@ const experience: ExpItem[] = [
     body: "Founded a 150+ member AI/ML club and walked 100+ students through CNN fundamentals and PyTorch from scratch across 7+ workshops \u2014 including an AlexNet session with 100+ RSVPs. The fastest way to master something is to teach it.",
     stats: [{ v: "150+", k: "Members" }, { v: "7+", k: "Workshops" }] },
   { org: "ADYPU", role: "B.Tech \u00b7 AI & Data Science (Minor: Robotics)", range: "2023 \u2014 2026",
-    body: "B.Tech in Artificial Intelligence & Data Science with a Minor in Robotics — CGPA 8.3 (Semester 8: 9.90), graduated May 2026. Coursework across DSA, DBMS, OS, Deep Learning, NLP, Computer Vision, Robotics and LLMs.",
-    stats: [{ v: "8.3", k: "CGPA" }, { v: "2026", k: "Class of" }] },
+    body: "B.Tech in Artificial Intelligence & Data Science with a Minor in Robotics — CGPA 8.26 (Semester 8: 9.90), graduated June 2026. Coursework across DSA, DBMS, OS, Deep Learning, NLP, Computer Vision, Robotics and LLMs.",
+    stats: [{ v: "8.26", k: "CGPA" }, { v: "2026", k: "Class of" }] },
 ];
 
 type Post = { slug: string; title: string; tags: string[]; readTime: number | null; createdAt: string };
@@ -612,7 +612,7 @@ export default function IndexPage() {
         .ab-expmeta em{color:#ece9e1;font-style:normal}
         .ab-expplus{font-family:var(--font-mono),monospace;font-size:20px;color:#8a8a82;text-align:right}
         .ab-expbody{max-height:0;overflow:hidden;transition:max-height .55s cubic-bezier(.16,1,.3,1)}
-        .ab-exp.open .ab-expbody{max-height:360px}
+        .ab-exp.open .ab-expbody{max-height:720px}
         .ab-expinner{padding:0 6px 30px;max-width:620px}
         .ab-exprole{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8a8a82;margin-bottom:12px}
         .ab-expinner p{font-size:14.5px;line-height:1.8;color:#bdbdb3;font-weight:300}

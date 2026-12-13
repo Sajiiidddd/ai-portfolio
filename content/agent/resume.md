@@ -7,8 +7,8 @@ Ajeenkya DY Patil School of Engineering, Lohegaon, Pune. B.Tech in Artificial In
 
 ## Experience
 
-### AppZen — AI & Automation Engineer I, full-time (Feb 2026 – Present), Pune
-- Joined as an Automation Intern on the Global Support team (Feb 2026); converted to full-time later in 2026.
+### AppZen — Automation Intern → AI & Automation Engineer I (Feb 2026 – Present), Pune
+- Roles: Automation Intern, Global Support (joined Feb 2026), then AI & Automation Engineer I, full-time (converted later in 2026; current role).
 - Shipped an AI support chatbot to pre-production (RCST; production go-live in progress) as part of an OpenAI → AWS Bedrock migration (Claude Sonnet 4.6) for legal/governance compliance.
 - Hybrid GraphRAG retrieval: FAISS vector + BM25 keyword + NetworkX graph BFS fused via Reciprocal Rank Fusion (RRF) across 150+ KB articles. SSE token streaming; prompt caching for ~90% token-cost reduction; a citation contract drove bot fabrication from 28.4% toward ≤15% on a 219-pair real-ticket benchmark.
 - Built and deployed two Zendesk MCP servers: a 17-tool docs-team server (ticket reads + Help Center draft/publish) and a 60+ tool full-power server (tickets, users, macros, triggers, SLAs, CSAT, webhooks + raw API escape hatch). Auto-pagination, rate-limit handling, HMAC webhook verification, and an incremental KB pipeline that hot-reloads the graph without a service restart.
