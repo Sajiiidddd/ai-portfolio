@@ -1,15 +1,20 @@
 import * as T from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { Arcade } from './arcade';
 import { Build } from './build';
+import { Candles } from './candles';
 import { Door } from './door';
 import { type Kit, type Shot, clamp, mix, smooth } from './gear';
 import { Lap } from './lap';
 import { Launch } from './launch';
+import { Lips } from './lips';
 import { Pages } from './pages';
 import { Paint } from './paint';
+import { Rail } from './rail';
+import { Records } from './records';
 import { Truck } from './truck';
 
-const MAKE: ((k: Kit) => Shot)[] = [(k) => new Launch(k), (k) => new Pages(k), (k) => new Truck(k), (k) => new Door(k), (k) => new Lap(k), (k) => new Paint(k), (k) => new Build(k)];
+const MAKE: ((k: Kit) => Shot)[] = [(k) => new Launch(k), (k) => new Pages(k), (k) => new Truck(k), (k) => new Door(k), (k) => new Lap(k), (k) => new Paint(k), (k) => new Rail(k), (k) => new Lips(k), (k) => new Candles(k), (k) => new Records(k), (k) => new Arcade(k), (k) => new Build(k)];
 const V = new T.Vector3();
 const QUAD = 'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}', LEVELS = 6;
 const pass = (fragmentShader: string, uniforms: Record<string, T.IUniform>, more: Partial<T.ShaderMaterialParameters> = {}) => new FullScreenQuad(new T.ShaderMaterial({ vertexShader: QUAD, fragmentShader: 'varying vec2 vUv; ' + fragmentShader, uniforms, depthTest: false, depthWrite: false, ...more }));
@@ -44,7 +49,7 @@ export class Studio {
   /** Builds a set ahead of time and draws it out of sight at several points, so reaching it never stalls the scroll. */
   async ready(i: number) {
     if (this.warm.has(i)) return; this.warm.add(i); const s = this.shot(i), gl = this.gl, out = (this.trial ??= new T.WebGLRenderTarget(32, 18, { type: T.HalfFloatType })), cam = new T.PerspectiveCamera(38, 1.7, 0.1, 80);
-    try { await s.load; if (this.over) return; s.frame(cam, 0, 0, 0.5, true); gl.setRenderTarget(out); const done = gl.compileAsync(s.scene, cam); gl.setRenderTarget(null); await done; for (const p of [0.1, 0.4, 0.6, 0.8, 0.95]) { if (this.over) return; s.frame(cam, 0, 0, p, true); gl.setRenderTarget(out); gl.render(s.scene, cam); gl.setRenderTarget(null); await new Promise((r) => setTimeout(r, 30)); } } catch { /* it will be prepared when first drawn */ }
+    try { await s.load; if (this.over) return; s.frame(cam, 0, 0, 0.5, true); gl.setRenderTarget(out); const done = gl.compileAsync(s.scene, cam); gl.setRenderTarget(null); await done; for (const p of [0.1, 0.4, 0.6, 0.7, 0.8, 0.95]) { if (this.over) return; s.frame(cam, 0, 0, p, true); gl.setRenderTarget(out); gl.render(s.scene, cam); gl.setRenderTarget(null); await new Promise((r) => setTimeout(r, 30)); } } catch { /* it will be prepared when first drawn */ }
   }
   /** `w` by `h` on the page, `W` by `H` in the screen's own pixels. */
   size(w: number, h: number, W: number, H: number) { const cap = Math.min(1, (2 * w) / W); W = Math.round(W * cap); H = Math.round(H * cap); if (w === this.w && h === this.h && W === this.W) return; this.w = w; this.h = h; this.W = W; this.H = H; this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.apply(); }

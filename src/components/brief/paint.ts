@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { type Kit, type Shot, clamp, floor, haze, mix, rnd, set, shader, smooth } from './gear';
+import { type Kit, type Shot, clamp, dive, floor, haze, mix, rnd, set, shader, smooth } from './gear';
 import { Artist } from './artist';
 import { mesh } from './models';
 
@@ -9,7 +9,7 @@ const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const 
 
 /* ===== Picasso: the race lights bend into brush strokes, and the strokes into one of its paintings. Pick a feeling and they lift off and paint another. ===== */
 export class Paint implements Shot {
-  scene: T.Scene; bloom = 0.3; side = -1; calm = 0.8; lean = 1; load: Promise<void>; private u = { t: { value: 0 }, show: { value: 0 }, dawn: { value: 0 }, q: { value: 1 }, race: { value: 1 }, lamp: { value: new T.Vector2() }, off: { value: 0 }, mess: { value: 1 }, A: { value: null as T.Texture | null }, B: { value: null as T.Texture | null } }; private maps: T.Texture[] = []; private ways: T.DataTexture[] = []; private now = 0; private then = 0; private wish = 0; private strokes?: T.InstancedMesh; private under: T.Mesh; private bot: Artist; talk = { say: '', at: new T.Vector3() }; private met = false; private back; private easel = new T.Group(); private spot = new T.SpotLight('#fff0dc', 0, 20, 0.42, 0.6, 1.3); private w = { WA: { value: null as T.Texture | null }, WB: { value: null as T.Texture | null } };
+  scene: T.Scene; bloom = 0.3; side = -1; calm = 0.8; lean = 1; next = 0.86; over = 0; load: Promise<void>; private from = new T.Vector3(); private look = new T.Vector3(); private goal = new T.Vector3(); private u = { t: { value: 0 }, show: { value: 0 }, dawn: { value: 0 }, q: { value: 1 }, race: { value: 1 }, lamp: { value: new T.Vector2() }, off: { value: 0 }, mess: { value: 1 }, A: { value: null as T.Texture | null }, B: { value: null as T.Texture | null } }; private maps: T.Texture[] = []; private ways: T.DataTexture[] = []; private now = 0; private then = 0; private wish = 0; private strokes?: T.InstancedMesh; private under: T.Mesh; private bot: Artist; talk = { say: '', at: new T.Vector3() }; private met = false; private back; private easel = new T.Group(); private spot = new T.SpotLight('#fff0dc', 0, 20, 0.42, 0.6, 1.3); private w = { WA: { value: null as T.Texture | null }, WB: { value: null as T.Texture | null } };
   constructor(private kit: Kit) {
     const s = (this.scene = set(kit, 0.42)), wood = new T.MeshStandardMaterial({ color: '#4a3524', roughness: 0.62 }), linen = new T.MeshStandardMaterial({ color: '#cfc8b8', roughness: 0.9 }), leg = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, r = 0.055) => { const a = new T.Vector3(x0, y0, z0), b = new T.Vector3(x1, y1, z1), m = new T.Mesh(new T.BoxGeometry(r * 2, a.distanceTo(b), r * 1.3), wood); m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(UP, b.sub(a).normalize()); this.easel.add(m); };
     leg(-1.5, 0, -0.16, -0.12, 5, -0.62); leg(1.5, 0, -0.16, 0.12, 5, -0.62); leg(0, 0, -1.9, 0, 4.7, -0.66); this.easel.add(mesh(new T.BoxGeometry(3.1, 0.1, 0.42), wood, 0, MID - SIZE / 2 - 0.06, -0.04), mesh(new T.BoxGeometry(SIZE + 0.02, SIZE + 0.02, 0.12), linen, 0, MID, -0.075)); s.add(this.easel);
@@ -42,11 +42,13 @@ export class Paint implements Shot {
   pick(n: number) { if (this.strokes) { this.met = true; this.bot.feel(n, n !== this.then); this.wish = n; } }
   private paint(n: number) { this.now = this.then; this.then = n; this.u.A.value = this.maps[this.now]; this.w.WA.value = this.ways[this.now]; this.u.B.value = this.maps[n]; this.w.WB.value = this.ways[n]; }
   frame(cam: T.PerspectiveCamera, t: number, dt: number, p: number, wide: boolean) {
-    const { mouse } = this.kit, come = smooth(-0.1, 0.24, p), dawn = (this.u.dawn.value = dt ? smooth(0.02, 0.2, p) : 1); this.u.t.value = t; this.u.show.value = dt ? smooth(-0.02, 0.4, p) : 1;  this.u.off.value = smooth(0.82, 1, p); this.u.lamp.value.set(0.42 + mouse.x * 0.35, 0.6 + mouse.y * 0.3); this.lean = smooth(0, 0.3, p);
-    const { bot } = this, busy = dt ? smooth(0.02, 0.1, p) * (1 - smooth(0.36, 0.42, p)) : 0; if (dt && !this.met && p > 0.42) { this.met = true; bot.feel(0, false); } bot.act(t, dt, busy, mouse, wide); if (bot.begins() || (!dt && this.wish !== this.then)) this.paint(this.wish); this.u.q.value = bot.q; this.u.mess.value = bot.mess; this.talk.say = p > 0.3 && p < 0.86 ? bot.say : ''; bot.mouth(this.talk.at, wide);
+    const { mouse } = this.kit, come = smooth(-0.1, 0.24, p), dawn = (this.u.dawn.value = dt ? smooth(0.02, 0.2, p) : 1); this.u.t.value = t; this.u.show.value = dt ? smooth(-0.02, 0.4, p) : 1;  this.u.off.value = 0; this.u.lamp.value.set(0.42 + mouse.x * 0.35, 0.6 + mouse.y * 0.3); const deep = clamp((p - 0.8) / 0.2); this.lean = smooth(0, 0.3, p) * (1 - smooth(0, 0.7, deep)); this.over = smooth(0.9, 1, p);
+    const { bot } = this, busy = dt ? smooth(0.02, 0.1, p) * (1 - smooth(0.36, 0.42, p)) : 0; if (dt && !this.met && p > 0.42) { this.met = true; bot.feel(0, false); } bot.act(t, dt, busy, mouse, wide); if (bot.begins() || (!dt && this.wish !== this.then)) this.paint(this.wish); this.u.q.value = bot.q; this.u.mess.value = bot.mess; this.talk.say = p > 0.3 && p < 0.78 ? bot.say : ''; bot.mouth(this.talk.at, wide);
     this.bot.group.visible = !dt || p > 0.1; this.spot.intensity = 55 * dawn; this.back.u.t.value = t; this.back.u.at.value.set(mouse.x * 0.3 + 0.1, 0.05); this.back.u.k.value = 0.2 * dawn; this.scene.environmentIntensity = 0.42 * dawn;
-    const d = (wide ? 9.2 : Math.max(11, 7.9 / cam.aspect)) - smooth(0.2, 0.9, p) * 0.9 - (1 - come) * 2.6; cam.fov = 38; cam.position.set(mix(0, -0.9 + mouse.x * 0.5, come), mix(MID, 2.1 + mouse.y * 0.15, come), d); cam.lookAt(mix(0, -0.2, come), mix(MID, wide ? 2.2 : 1.45, come), 0);
+    const d = (wide ? 9.2 : Math.max(11, 7.9 / cam.aspect)) - smooth(0.2, 0.9, p) * 0.9 - (1 - come) * 2.6; cam.fov = 38; this.from.set(mix(0, -0.9 + mouse.x * 0.5, come), mix(MID, 2.1 + mouse.y * 0.15, come), d); this.look.set(mix(0, -0.2, come), mix(MID, wide ? 2.2 : 1.45, come), 0);
+    // at the end, into the weave of the canvas, which is where the next set's cloth begins
+    if (deep > 0) { this.goal.set(0.55, MID + 0.75, 0.02); dive(cam, this.from, this.look, this.goal, FACE, 0.12, deep * deep * (1.7 - 0.7 * deep)); } else { cam.position.copy(this.from); cam.lookAt(this.look); }
   }
   tap(ray: T.Raycaster) { if (ray.intersectObject(this.bot.group, true).length) this.bot.jump = 1;  }
 }
-const UP = new T.Vector3(0, 1, 0);
+const UP = new T.Vector3(0, 1, 0), FACE = new T.Vector3(0.12, 0.05, 1);

@@ -53,10 +53,18 @@ test('the short version lights its sets, and holds still when asked to', async (
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/brief');
   await expect(page.locator('.film')).toHaveClass(/lit|flat/, { timeout: 30_000 });
-  for (const title of [/show their sources/, /Which ones differ/, /I built one/, /lap by lap/, /Earlier work/, /Where I/, /Got something to ship/]) {
+  for (const title of [/show their sources/, /Which ones differ/, /I built one/, /lap by lap/, /paints the feeling/, /Every shirt like it/, /with the sound off/, /One of them wins/, /all in one place/, /Where it all began/, /Where I/, /Got something to ship/]) {
     const h = page.getByRole('heading', { name: title }); await h.scrollIntoViewIfNeeded(); await expect(h).toBeVisible();
   }
   expect(errors).toEqual([]);
+});
+
+test('each project opens its full story, with the proof, and closes again', async ({ page }) => {
+  await page.goto('/brief');
+  const more = page.locator('[data-set="7"]').getByRole('button', { name: 'The full story' }); await more.scrollIntoViewIfNeeded(); await more.click();
+  const d = page.getByRole('dialog', { name: 'LipNet' }); await expect(d).toBeVisible();
+  await expect(d.getByLabel('The proof').getByText('1,001', { exact: true })).toBeVisible(); await expect(d.getByRole('button', { name: 'Close' })).toBeFocused();
+  await page.keyboard.press('Escape'); await expect(d).toBeHidden();
 });
 
 test('the arcade machine can be played', async ({ page }) => {
