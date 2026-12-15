@@ -8,10 +8,12 @@ import { Archive, Bay, Dock } from './decksA';
 import { Engine, Play, Quarters, Radio, Sim } from './decksB';
 import { CALLS, EARLIER, EMAIL, F1_LIVE, FUEL, GH, INSTALL, JOBS, LINKEDIN, MOODS, type MoodName, PARTS, QUESTIONS, RESUME, SEARCHERS, type SearchId, fuse } from './data';
 import Chat from './Chat';
+import Logbook from './Logbook';
 import { Deck, phoneScale, useSteering } from './Deck';
 import { Cinema } from './cinema';
 import { Den } from './den';
-import { OPENERS, nextLine } from './lines';
+import { OPENERS, SPARES, nextLine } from './lines';
+import { memory } from './memory';
 import { Outside } from './outside';
 import { K, r } from './px';
 import { sound } from './sound';
@@ -19,6 +21,7 @@ import { type Spot, stage } from './stage';
 
 export interface Post { slug: string; title: string; description: string | null; meta: string }
 const Out = ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => <a href={href} target="_blank" rel="noopener" className={className}>{children}</a>;
+const ALL_SPARES = Object.keys(SPARES).length;
 const DECKS: [string, string][] = [['top', 'Bridge'], ['zenius', 'Zenius'], ['samiksha', 'SAMIKSHA'], ['zendesk', 'Zendesk for Claude'], ['f1', 'F1 Strategy OS'], ['fun', 'Studio and arcade'], ['earlier', 'Earlier work'], ['experience', 'Where I’ve worked'], ['offduty', 'Off duty'], ['writing', 'Writing'], ['engine', 'Engine room']];
 type Open = (v: ReactNode, label: string) => void;
 
@@ -153,12 +156,13 @@ function OffDuty({ ready, on }: { ready: boolean; on: boolean }) {
       <p>When I’m not shipping AI, I’m out on my Royal Enfield Classic 350, planning the next trip, gaming, making coffee, hanging out with cats, or opening up hardware to see how it works.</p>
       <div className="acts toys">{TOYS.map((t) => <button key={t.k} type="button" className="btn line" disabled={!ready} onClick={() => { if (!stage.reach('offduty', t.x)) act(t.k); }}>{t.name}</button>)}</div>
       <div className="answer" aria-live="polite"><p>{note || 'Everything down here works. Try it.'}</p></div>
+      <Logbook on={on} ready={ready} />
     </Room>
   );
 }
 
 /** A small drawing of the ship at the edge of the screen. Its windows light up as you visit, and each one takes you there. */
-function Map({ awake, here, show }: { awake: Set<string>; here: string; show: boolean }) {
+function Map({ awake, here, spares, show }: { awake: Set<string>; here: string; spares: number; show: boolean }) {
   const cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = cv.current!.getContext('2d')!; c.clearRect(0, 0, 24, 180);
@@ -172,6 +176,20 @@ function Map({ awake, here, show }: { awake: Set<string>; here: string; show: bo
       <canvas ref={cv} width={24} height={176} aria-hidden="true" />
       <ol>{DECKS.map(([id, name]) => <li key={id}><a href={id === 'top' ? '#inside' : `#${id}`} className={`${awake.has(id) ? 'on' : ''}${here === id ? ' here' : ''}`} aria-current={here === id ? 'true' : undefined} onClick={(e) => { if (stage.go(id)) e.preventDefault(); }}><span>{name}</span></a></li>)}</ol>
       <p>{awake.size}/{DECKS.length}<span className="sr"> decks awake</span></p>
+      <p className={`spares${spares >= ALL_SPARES ? ' all' : ''}`} title="Spare parts found">{spares}/{ALL_SPARES}<span className="sr"> spare parts found</span></p>
+    </nav>
+  );
+}
+
+/** On a phone the map is hidden, so the lift gets two big buttons of its own. */
+function Lift({ here, spares, show }: { here: string; spares: number; show: boolean }) {
+  const n = Math.max(0, DECKS.findIndex(([id]) => id === here)), go = (d: number) => { const t = DECKS[n + d]; if (t && !stage.go(t[0])) document.getElementById(t[0] === 'top' ? 'inside' : t[0])?.scrollIntoView(); };
+  const arrow = (up: boolean) => <svg viewBox="0 0 10 8" aria-hidden="true"><path d={up ? 'M5 0 10 8H0z' : 'M0 0h10L5 8z'} /></svg>;
+  return (
+    <nav className={`lift${show ? ' in' : ''}`} aria-label="Lift" inert={!show}>
+      <button type="button" aria-label="Up one deck" disabled={n <= 0} onClick={() => go(-1)}>{arrow(true)}</button>
+      <p className={`spares${spares >= ALL_SPARES ? ' all' : ''}`}>{spares}/{ALL_SPARES}<span className="sr"> spare parts found</span></p>
+      <button type="button" aria-label="Down one deck" disabled={n >= DECKS.length - 1} onClick={() => go(1)}>{arrow(false)}</button>
     </nav>
   );
 }
@@ -180,7 +198,7 @@ function Map({ awake, here, show }: { awake: Set<string>; here: string; show: bo
 const INTRO = 1.6; /* screens of scrolling between the desert and the bridge */
 export default function Ship({ posts }: { posts: Post[] }) {
   const ready = useHydrated(), root = useRef<HTMLDivElement>(null), bridge = useRef<Bridge | null>(null), engine = useRef<Engine | null>(null), outCv = useRef<HTMLCanvasElement>(null), endCv = useRef<HTMLCanvasElement>(null), title = useRef<HTMLDivElement>(null), inside = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), voice = useRef<HTMLParagraphElement>(null), outs = useRef<{ day: Outside; night: Outside } | null>(null);
-  const [fly, setFly] = useState<'ground' | 3 | 2 | 1 | 'up' | 'space'>('ground'), [show, setShow] = useState<{ v: ReactNode; label: string } | null>(null), [chat, setChat] = useState(false), [loud, setLoud] = useState(false), [calm, setCalm] = useState(false), [live, setLive] = useState(false), [aboard, setAboard] = useState(false), [home, setHome] = useState({ pad: false, yard: false }), [awake, setAwake] = useState(() => new Set<string>()), [here, setHere] = useState('top'), dlg = useRef<HTMLDialogElement>(null);
+  const [fly, setFly] = useState<'ground' | 3 | 2 | 1 | 'up' | 'space'>('ground'), [show, setShow] = useState<{ v: ReactNode; label: string } | null>(null), [chat, setChat] = useState(false), [loud, setLoud] = useState(false), [calm, setCalm] = useState(false), [live, setLive] = useState(false), [aboard, setAboard] = useState(false), [home, setHome] = useState({ pad: false, yard: false }), [awake, setAwake] = useState(() => new Set<string>()), [here, setHere] = useState('top'), [spares, setSpares] = useState(0), dlg = useRef<HTMLDialogElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]), was = useRef(0);
   const open: Open = (v, label) => setShow({ v, label });
 
@@ -196,6 +214,7 @@ export default function Ship({ posts }: { posts: Post[] }) {
       const top = inside.current!.getBoundingClientRect().top + scrollY; stage.liftMin = top; stage.liftMax = top + el.scrollHeight; dispatchEvent(new Event('ship:fit'));
     };
     stage.opener = (id) => OPENERS[id]; stage.onTalk = (b, id) => nextLine(id, b.name, stage.launched); stage.bubble = bubble.current; stage.voice = voice.current;
+    setSpares(memory.load().parts.length); stage.onParts = setSpares;
     stage.onWake = (id) => { day.awake.add(id); night.awake.add(id); setAwake((a) => new Set(a).add(id)); }; stage.onHere = setHere;
     fit(); const ro = new ResizeObserver(fit); ro.observe(el); addEventListener('resize', fit);
     stage.start(null, still, true); stage.open = still; setCalm(still); setLive(!still); if (still) { DECKS.forEach(([id]) => { day.awake.add(id); night.awake.add(id); }); setAboard(true); }
@@ -236,6 +255,7 @@ export default function Ship({ posts }: { posts: Post[] }) {
             <Room id="top" h={128} on board="hud" deck={<Deck id="top" n={1} make={() => new Bridge()} h={128} label="The bridge. A captain and crew stand at their consoles under a long window." stand={150} spots={[{ x: 70, y: 98, label: 'ASK THE CREW', run: () => setChat(true) }]} use={(s) => { bridge.current = s; }} />}>
               <h2>Welcome aboard</h2>
               <p>Each deck below is something I built, and every machine on it works. The crew are called Blips. Talk to them.</p>
+              <p>Kube has lost {ALL_SPARES} spare parts, one on every deck. Pick them up on your way down.</p>
               <p className="keys"><span className="mouse"><kbd>←</kbd> <kbd>→</kbd> walk me around <kbd>↑</kbd> <kbd>↓</kbd> take the lift <kbd>E</kbd> use things and talk <kbd>Space</kbd> jump</span><span className="mouse">Or just scroll, and click what looks interesting. Drag anyone to pick them up.</span><span className="touch">Scroll to go down. Tap anywhere and I’ll walk there. Tap a Blip to talk, or hold and drag to pick one up.</span></p>
               <div className="acts"><button type="button" className="btn" disabled={!ready} onClick={() => setChat(true)}>Ask the crew about me</button></div>
             </Room>
@@ -272,7 +292,8 @@ export default function Ship({ posts }: { posts: Post[] }) {
         </section>
       </main>
       {typeof fly === 'number' && <div className="count" key={fly} aria-hidden="true">{fly}</div>}
-      <Map awake={awake} here={here} show={aboard && !home.pad && !home.yard} />
+      <Map awake={awake} here={here} spares={spares} show={aboard && !home.pad && !home.yard} />
+      <Lift here={here} spares={spares} show={aboard && !home.pad && !home.yard} />
       <div ref={bubble} className="say" aria-hidden="true"><b /><p /></div><p ref={voice} className="sr" aria-live="polite" />
       <Chat open={chat} setOpen={setChat} ready={ready} mode={(m) => { if (bridge.current) bridge.current.mode = m; }}><button type="button" className="snd" aria-pressed={loud} disabled={!ready} onClick={() => { sound.set(!loud); setLoud(!loud); }}>Sound {loud ? 'on' : 'off'}</button></Chat>
       <dialog ref={dlg} className="show" aria-label={show?.label} onClose={() => setShow(null)} onClick={(e) => { if (e.target === dlg.current) dlg.current.close(); }}><div className="bar"><b>{show?.label}</b><button type="button" className="btn line" onClick={() => dlg.current?.close()}>Close</button></div>{show?.v}</dialog>

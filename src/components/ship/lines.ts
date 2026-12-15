@@ -1,3 +1,5 @@
+import { ME } from './data';
+
 /* What the crew say. Everything about Sajid's work here is true; everything about the Blips is not.
    Each Blip starts with the facts, then, if you keep talking, tells you a little about themselves. */
 type Lines = Record<string, string[]>;
@@ -78,7 +80,7 @@ export const nextLine = (deck: string, name: string, late = false) => {
   const all = LINES[deck]?.[name]; if (!all) return 'Beep.'; const n = turn.get(k) ?? 0; turn.set(k, n + 1); return all[n % all.length];
 };
 
-/** A line of a conversation: who says it (a Blip's name, 'me' for Sajid, 'cat' for Cache) and what. */
+/** A line of a conversation: who says it (a Blip's name, 'me' for Sajid, 'cat' for Kaju) and what. */
 export type Line = [who: string, text: string];
 /** What the crew say to each other when you stand still and listen. */
 export const CHATTER: Record<string, Line[][]> = {
@@ -153,5 +155,35 @@ export const DEN = {
   coffee: ['Coffee first. Then code.', 'Another one? Another one.', 'Is it too late to stop? It’s too late to stop.'],
   rig: ['It booted first try. Nobody tell it.', 'Fans up, temperatures fine. Let’s play.'],
   trip: ['Somewhere new. I’ll check the oil.', 'I’ll pack the coffee.', 'Is there Wi-Fi there?'],
+};
+/** The spare parts: one on every deck below the bridge. Kube wants them all before launch, but she flies without them. */
+export const SPARES: Record<string, { name: string; found: Line[] }> = {
+  zenius: { name: 'STAR CHART', found: [['me', 'A star chart, filed under S for ship.'], ['Faiss', 'I was going to read that.']] },
+  samiksha: { name: 'SPARE BOLT', found: [['me', 'One spare bolt.'], ['Tensor', 'It matches. I checked. Twice.']] },
+  zendesk: { name: 'POWER CABLE', found: [['me', 'A power cable.'], ['Emcee', 'That one’s not Claude’s. Probably. Take it.']] },
+  f1: { name: 'FUEL CELL', found: [['Turbo', 'A fresh fuel cell! Fit it before the next stint.'], ['me', 'Copy that.']] },
+  fun: { name: 'TIN OF PAINT', found: [['Nimbus', 'Hull paint. My best colour. It’s grey.'], ['me', 'It’s lovely.']] },
+  earlier: { name: 'SPARE LENS', found: [['me', 'The projector’s spare lens.'], ['Dot', 'Shh. Take it quietly.']] },
+  experience: { name: 'COMPASS', found: [['me', 'A compass. Points at the engine room, mostly.'], ['Dot', 'Don’t wake Snooze.']] },
+  offduty: { name: 'SPARK PLUG', found: [['Rev', 'That’s from the bike! Fine. The ship needs it more.'], ['me', 'I’ll buy you a new one.']] },
+  writing: { name: 'ANTENNA', found: [['me', 'A spare antenna. Now we’ll hear Pune from orbit.']] },
+  engine: { name: 'IGNITION KEY', found: [['Sudo', 'The ignition key. I keep it somewhere safe. On the floor.'], ['me', 'Very safe.']] },
+};
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], word = (n: number) => WORDS[n] ?? String(n);
+export const QUEST = {
+  ask: 'One more thing. We’re missing ten spare parts, one on every deck. Pick them up on your way down?',
+  left: (n: number) => { const w = word(n); return `${w[0].toUpperCase()}${w.slice(1)} ${n === 1 ? 'part is' : 'parts are'} still lying about down there.`; },
+  done: 'That’s all ten parts. Kube’s going to be unbearable.',
+  fitted: 'All ten parts fitted. She’s never run better.',
+};
+/** Signing the logbook on the off-duty deck. */
+export const LOGBOOK = { signed: ['Brew', 'Signed and stamped. You’re crew now.'] as Line };
+/** Said on the bridge to someone who has been aboard before. */
+export const BACK = {
+  dropped: (n: number) => `You’re back. Last time you dropped him ${n === 1 ? 'once' : n === 2 ? 'twice' : `${word(n)} times`}. We remember.`,
+  kind: 'You’re back! Sajid said you were gentle last time.',
+  hello: 'Welcome back aboard. The crew remember you.',
+  fond: 'Mrrp! Mrrp!',
+  wary: `${ME.cat} remembers last time. Give it a minute.`,
 };
 export const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];

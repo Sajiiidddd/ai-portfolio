@@ -1,4 +1,5 @@
 import * as T from 'three';
+import type { Mew } from '@/lib/mew';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 
 export const NOISE = `float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1.,0.)),f.x),mix(hh(i+vec2(0.,1.)),hh(i+vec2(1.,1.)),f.x),f.y);} float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*nn(p);p=p*2.03+17.1;a*=.52;}return s;} float puff(vec2 p){return .58*nn(p)+.3*nn(p*2.1+9.)+.12*nn(p*4.3+3.);}`;
@@ -8,8 +9,8 @@ export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 export const rnd = (seed: number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 /** `gate` is the picture of the set that comes next, so one set can show it through a window, a page or a doorway. `res` is its size in pixels. */
-/** A post as the page knows it: where it lives, its title, and when it was written. */
-export interface Post { slug: string; title: string; meta: string }
+/** A post as the page knows it: where it lives, its title, when it was written, and the line it opens with. */
+export interface Post { slug: string; title: string; meta: string; line?: string }
 /** `posts` are the latest few, `go` opens a page of the site. */
 export interface Kit { env: T.Texture; small: boolean; mouse: T.Vector2; gate: T.IUniform<T.Texture | null>; res: T.IUniform<T.Vector2>; posts: Post[]; go: (href: string) => void }
 /**
@@ -17,7 +18,7 @@ export interface Kit { env: T.Texture; small: boolean; mouse: T.Vector2; gate: T
  * `side` is where the subject stands (1 right, -1 left), `lean` how much of that off-centre framing is left, `calm` how dark the side with the words stays.
  * `next` is the point from which the following set is needed, `over` dissolves it over everything, `wash` floods the frame with lamplight. `talk` is what someone on the set is saying, and from where.
  */
-export interface Shot { scene: T.Scene; bloom: number; side: number; calm: number; lean?: number; next?: number; over?: number; wash?: number; load?: Promise<unknown>; frame(cam: T.PerspectiveCamera, t: number, dt: number, p: number, wide: boolean, ratio?: number): void; tap?(ray: T.Raycaster): void; pick?(n: number): void; talk?: { say: string; at: T.Vector3 } }
+export interface Shot { scene: T.Scene; bloom: number; side: number; calm: number; lean?: number; next?: number; over?: number; wash?: number; load?: Promise<unknown>; frame(cam: T.PerspectiveCamera, t: number, dt: number, p: number, wide: boolean, ratio?: number): void; tap?(ray: T.Raycaster): void; pet?(): void; pick?(n: number): void; talk?: { say: string; at: T.Vector3; mew?: Mew | '' } }
 
 export const set = (kit: Kit, light: number) => { const s = new T.Scene(); s.background = new T.Color('#000'); s.environment = kit.env; s.environmentIntensity = light; return s; };
 export const shader = (vertexShader: string, fragmentShader: string, uniforms: Record<string, T.IUniform>, more: Partial<T.ShaderMaterialParameters> = {}) => new T.ShaderMaterial({ vertexShader, fragmentShader: NOISE + fragmentShader, uniforms, ...more });

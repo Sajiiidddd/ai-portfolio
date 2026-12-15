@@ -1,5 +1,8 @@
 import { F1_LIVE, GH, INSTALL } from '@/components/ship/data';
 
+/** The paper I presented at ICT4SD 2026. */
+export const PAPER = 'https://drive.google.com/file/d/1w342xDIS8TA1plpcMys6CfAS76Y7Wj38/view?usp=sharing';
+
 /** The long version of each project: how it started, what I made, how it works, what came of it, and the evidence. Every fact here is also on the projects page. */
 export interface Story { id: string; name: string; when: string; kind: string; parts: [string, string][]; stats?: [string, string][]; video?: string; poster?: string; stack: string[]; links: [string, string][]; code?: string }
 
@@ -140,6 +143,18 @@ export const STORIES: Story[] = [
     stack: ['Python', 'Pygame'],
     links: [['GitHub', GH]],
   },
+  {
+    id: 'research', name: 'MCP Deep Researcher', when: '2026', kind: 'Research paper · ICT4SD 2026',
+    parts: [
+      ['Where it started', 'Research means reading a lot of papers. A chatbot will answer questions about them, but it makes things up and can’t say where an answer came from.'],
+      ['What I built', 'MCP Deep Researcher, my final-year project: a research assistant that finds the papers, reasons over what it found, and says where each answer came from.'],
+      ['How it works', 'It uses retrieval-augmented generation with an adaptive similarity threshold: how strict it is about relevance depends on the question, so a vague question doesn’t bring in noise and a precise one still gets enough. Retrieval, storage, indexing and inference are separate parts, each one swappable and tested on its own.'],
+      ['What came out', 'It won my university’s Best Final-Year Project award. I presented the paper at ICT4SD 2026, and it is accepted for Springer’s LNNS series. The software is registered with the Copyright Office, India.'],
+    ],
+    stats: [['Oral presentation', 'ICT4SD 2026'], ['Accepted for', 'Springer LNNS'], ['Award', 'Best Final-Year Project']],
+    stack: ['MCP', 'RAG'],
+    links: [['Read the paper', PAPER], ['The copyright certificate', 'https://drive.google.com/file/d/14X3GgGR-M2S9L_bZa6pvInhv9OtNQsUc/view?usp=drive_link']],
+  },
 ];
 
 /** Everything I work with, grouped as on the toolkit page, and the certificates that back it up. */
@@ -155,7 +170,10 @@ export const TOOLKIT: [string, string[]][] = [
 ];
 export const LEARNING = ['RAGAS', 'Langfuse', 'pgvector', 'LangGraph', 'Reranker (Cross-Encoder)', 'Terraform', 'Helm'];
 /** The words in "What I work with" that go by another name in the toolkit. */
-export const ALIAS: Record<string, string[]> = { Postgres: ['PostgreSQL'], 'Claude on Bedrock': ['Claude (Anthropic)', 'AWS Bedrock'], Kubernetes: ['Kubernetes (EKS)'] };
+export const ALIAS: Record<string, string[]> = { Postgres: ['PostgreSQL'], 'Claude on Bedrock': ['Claude (Anthropic)', 'AWS Bedrock'], Kubernetes: ['Kubernetes (EKS)'], Azure: ['Azure AI'], Transformer: ['Transformers'], 'Zendesk API': ['Zendesk REST + ZAF'], 'CNN features': ['CNN'], Conv3D: ['CNN'], 'Bi-GRU': ['RNN'] };
+const names = (x: string) => ALIAS[x] ?? [x];
+/** The projects that used a tool, whichever name it goes by. */
+export const usedIn = (tool: string) => { const want = names(tool); return STORIES.filter((s) => s.stack.some((x) => x === tool || names(x).some((n) => want.includes(n)))); };
 const drive = (id: string) => `https://drive.google.com/thumbnail?id=${id}&sz=w800`;
 /** [title, who gave it, year, picture, where to check it] */
 export const CERTS: [string, string, string, string, string][] = [

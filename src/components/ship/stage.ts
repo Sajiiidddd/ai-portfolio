@@ -1,7 +1,9 @@
-import { type Blip, type CatPose, type Ctx, K, drawCat, drawSajid, glow, hop, mug, r, text, tw } from './px';
+import { type Blip, type CatPose, type Ctx, K, drawCat, drawSajid, glow, hop, mug, part, r, text, tw } from './px';
 import { IN, SHAFT, W, hull, shell } from './decksB';
 import { type Lamp, Lights } from './light';
-import { BUMP, CAT, CHATTER, DEN, FURY, GENTLE, HELD, type Line, OUCH, POKE, SHIELD, SIGNS, pick } from './lines';
+import { BACK, BUMP, CAT, CHATTER, DEN, FURY, GENTLE, HELD, type Line, OUCH, SPARES, POKE, QUEST, SHIELD, SIGNS, pick } from './lines';
+import { ME } from './data';
+import { memory } from './memory';
 import type { Scene } from './scene';
 import { Sky } from './sky';
 import { sound } from './sound';
@@ -31,12 +33,12 @@ class Stage {
   /** True while the visitor is steering with the keys; scrolling by hand gives the page back. */
   driving = false; busy = false; keys = { left: false, right: false };
   /** Fires when a deck's lights come on, and when the deck in view changes. */
-  onWake: (id: string) => void = () => {}; onHere: (id: string) => void = () => {}; onTalk: (b: Blip, id: string) => string = () => 'Hi.'; opener: (id: string) => [string, string] | undefined = () => undefined;
+  onWake: (id: string) => void = () => {}; onHere: (id: string) => void = () => {}; onParts: (n: number) => void = () => {}; onTalk: (b: Blip, id: string) => string = () => 'Hi.'; opener: (id: string) => [string, string] | undefined = () => undefined;
   bubble: HTMLElement | null = null; voice: HTMLElement | null = null;
   private talk: Talk | null = null; private here = ''; private queue: { at: number; f: () => void }[] = [];
   /** A conversation in progress: each line waits for the one before to finish. */
-  private thread: { item: Item; lines: Line[]; gap: number } | null = null; private quiet = 0; private chats = new Map<string, number>();
-  private grab: Grab | null = null; private drops = 0; private lastDrop = -99; private thanked = false; private pokes = 0; private coffees = 0; private laserTo = -1;
+  private thread: { item: Item; lines: Line[]; gap: number; stay?: boolean } | null = null; private quiet = 0; private chats = new Map<string, number>();
+  private grab: Grab | null = null; private drops = 0; private lastDrop = -99; private thanked = false; private pokes = 0; private coffees = 0; private laserTo = -1; private catMet = false; private aside: { lines: Line[]; until: number } | null = null; private partAt = new Map<string, number>(); private partSpots = new Map<string, Spot>();
   private at: Item | null = null; private ride_ = 0; private idle = 0; private lastScroll = -1; private greeted = new WeakMap<object, number>(); private hover: Item | null = null;
   private items = new Map<Element, Item>(); private raf = 0; private last = 0; private sky?: Sky; private skyCv?: HTMLCanvasElement; private t = 0; private skyAt = ''; private seen?: IntersectionObserver;
 
@@ -95,16 +97,17 @@ class Stage {
   private guestX(item: Item) { return this.me.deck === item ? this.me.x : null; }
   speakAs(name: string, words: string) { const i = this.me.deck ?? this.nearest(); if (!i?.scene) return; const b = i.scene.blips.find((k) => k.name === name); this.say(b ?? 'me', i, b ? b.name : 'Sajid', words); }
   /** Starts a conversation on a deck. `now` cuts off whoever is talking. */
-  converse(i: Item, lines: Line[], now = false) { this.thread = { item: i, lines: [...lines], gap: 0 }; if (now) this.talk = null; }
+  converse(i: Item, lines: Line[], now = false, stay = false) { this.thread = { item: i, lines: [...lines], gap: 0, stay }; if (now) this.talk = null; }
   /** Said by someone on the deck called `id`. */
-  sayOn(id: string, who: string, words: string) { const i = this.byId(id); if (i) this.converse(i, [[who, words]]); }
+  sayOn(id: string, who: string, words: string, stay = false) { const i = this.byId(id); if (i) this.converse(i, [[who, words]], false, stay); }
   private voiceOf(i: Item, who: string, words: string) {
     if (who === 'me') { if (this.me.deck !== i || this.me.away) return false; this.say('me', i, 'Sajid', words); return true; }
-    if (who === 'cat') { if (this.cat.deck !== i) return false; this.say('cat', i, 'Cache', words); return true; }
+    if (who === 'cat') { if (this.cat.deck !== i) return false; this.say('cat', i, ME.cat, words); return true; }
     const b = i.scene?.blips.find((k) => k.name === who); if (!b || b.off || b.held) return false; if (!b.moving && b.mad <= 0 && this.me.deck === i) b.dir = this.me.x > b.x ? 1 : -1; this.say(b, i, b.name, words); return true;
   }
   private converseOn(dt: number) {
-    const th = this.thread; if (!th || this.talk) return; if (this.me.deck !== th.item) { this.thread = null; return; } th.gap -= dt; // walking off ends the chat if (th.gap > 0) return;
+    const a = this.aside, here = this.me.deck; if (a && !this.thread && !this.talk) { if (this.t > a.until) this.aside = null; else if (here && !this.me.away && this.cat.deck === here) { this.aside = null; this.converse(here, a.lines); } } // the cat's remark waits for a quiet moment
+    const th = this.thread; if (!th || this.talk) return; if (th.stay ? !th.item.on : this.me.deck !== th.item) { this.thread = null; return; } th.gap -= dt; // walking off ends the chat if (th.gap > 0) return;
     while (th.lines.length) { const [who, words] = th.lines.shift()!; if (this.voiceOf(th.item, who, words)) { th.gap = 0.35; return; } }
     this.thread = null;
   }
@@ -148,10 +151,10 @@ class Stage {
   private landed(i: Item, speed: number) {
     const m = this.me, s = i.scene!, crew = s.blips.filter((b) => !b.off && b.mood !== 'sleep' && !b.held && b.fall === null), near = crew.slice().sort((a, b) => Math.abs(a.x - m.x) - Math.abs(b.x - m.x))[0];
     if (speed < 150) { if (m.from > 8) { crew.forEach((b) => { b.mood = 'happy'; this.later(1.6, () => { if (b.mood === 'happy') b.mood = 'ok'; }); }); if (!this.thanked && near) { this.thanked = true; this.converse(i, [[near.name, pick(GENTLE)], ['me', 'Thanks for the lift.']], true); } } return; }
-    m.dizzy = 1.7; sound.drop(); this.wave = 0;
+    m.dizzy = 1.7; sound.drop(); this.wave = 0; memory.log.drops++; memory.save();
     if (this.t - this.lastDrop > 75) this.drops = 0; this.drops++; this.lastDrop = this.t; const lv = Math.min(4, this.drops);
     crew.forEach((b, n) => { b.mad = 3.4 + n * 0.3 + (lv >= 3 ? 3 : 0); b.sign = lv >= 3 ? SIGNS[(n + this.drops) % SIGNS.length] : ''; b.hi = 0; });
-    if (lv >= 4) m.shield = 24;
+    if (lv >= 4) m.shield = 24; if (this.touch) navigator.vibrate?.(lv >= 3 ? [60, 40, 90] : 45);
     const k = this.cat, cat = k.deck === i; if (cat) { k.mad = 5; k.belly = k.trap = 0; k.nap = false; sound.hiss(); }
     sound.grumble();
     const lines: Line[] = near ? [[near.name, pick(FURY[lv - 1])]] : []; if (cat && lv >= 2) lines.push(['cat', 'HSSS!']); lines.push(['me', OUCH[lv - 1]]);
@@ -160,14 +163,37 @@ class Stage {
   /** A Blip dropped from a height: dizzy, then cross. */
   private bumped(b: Blip, i: Item) { b.mad = 3.5; this.later(1.4, () => { if (!this.talk && !this.thread) this.say(b, i, b.name, pick(BUMP)); }); }
 
+  /** On a return visit the cat remembers too: fond if it was petted, wary if Sajid was dropped a lot. */
+  private catRecall() {
+    const m = memory.log, k = this.cat; if (!memory.back || this.still) return;
+    if (m.lastDrops >= 3) { k.huff = 14; this.aside = { lines: [['cat', CAT.refuse], ['me', BACK.wary]], until: this.t + 25 }; return; }
+    if (m.pets >= 3) { k.love = 1.6; this.aside = { lines: [['cat', BACK.fond]], until: this.t + 25 }; }
+  }
+  /* ---------- the spare parts ---------- */
+  /** Where a deck's part lies: as far as the floor allows from everything else there is to use. */
+  private partX(id: string, spots: Spot[]) {
+    let x = this.partAt.get(id); if (x !== undefined) return x; let best = 0; x = 120;
+    for (let c = 30; c <= 206; c += 2) { const d = Math.min(...spots.map((q) => Math.abs(q.x - c)), Math.abs(226 - c)); if (d > best + 0.5) { best = d; x = c; } }
+    this.partAt.set(id, x); return x;
+  }
+  private partSpot(i: Item, spots: Spot[]): Spot[] {
+    const p = SPARES[i.id]; if (!p || memory.log.parts.includes(i.id) || !i.scene) return [];
+    let q = this.partSpots.get(i.id); if (!q) { q = { x: this.partX(i.id, spots), y: i.scene.floor - 6, label: `PICK UP ${p.name}`, run: () => this.collect(i) }; this.partSpots.set(i.id, q); } return [q];
+  }
+  private collect(i: Item) {
+    const p = SPARES[i.id], log = memory.log; if (!p || log.parts.includes(i.id)) return;
+    log.parts.push(i.id); memory.save(); sound.use(); if (this.touch) navigator.vibrate?.(15); this.wave = 1.2; this.onParts(log.parts.length);
+    const all = log.parts.length >= Object.keys(SPARES).length; this.converse(i, all ? [...p.found, ['me', QUEST.done]] : p.found, true);
+  }
+
   /** The cat's two moods: content, and not. */
   pet() {
     const k = this.cat, i = k.deck; if (!i) return;
-    if (k.mad > 0 || k.huff > 0) { sound.hiss(); k.mad = Math.max(k.mad, 0.9); this.say('cat', i, 'Cache', CAT.refuse); return; }
+    if (k.mad > 0 || k.huff > 0) { sound.hiss(); k.mad = Math.max(k.mad, 0.9); this.say('cat', i, ME.cat, CAT.refuse); return; }
     if (k.belly > 0) { k.belly = 0; k.trap = 1.4; k.pets = 0; sound.hiss(); this.converse(i, [['cat', CAT.trap], ['me', CAT.caught]], true); return; }
-    k.pets = this.t - k.petAt < 6 ? k.pets + 1 : 1; k.petAt = this.t; k.love = 1.6; k.idle = 0; sound.purr();
-    if (k.pets >= 3 && k.z < 1 && !k.nap) { k.belly = 6; k.pets = 0; this.say('cat', i, 'Cache', CAT.belly); return; }
-    if (Math.random() < 0.4) this.say('cat', i, 'Cache', pick(CAT.pet));
+    k.pets = this.t - k.petAt < 6 ? k.pets + 1 : 1; k.petAt = this.t; k.love = 1.6; k.idle = 0; sound.purr(); memory.log.pets++; memory.save();
+    if (k.pets >= 3 && k.z < 1 && !k.nap) { k.belly = 6; k.pets = 0; this.say('cat', i, ME.cat, CAT.belly); return; }
+    if (Math.random() < 0.4) this.say('cat', i, ME.cat, pick(CAT.pet));
   }
   /** A cup from the off-duty deck: he holds it, and walks faster for a while. */
   coffee() { const m = this.me, i = this.byId('offduty'); m.cup = 16; m.buzz = 16; this.coffees++; if (!i) return; const n = this.coffees; this.converse(i, n === 1 ? [['Brew', 'One coffee, strong.'], ['me', DEN.coffee[0]]] : [['me', DEN.coffee[n >= 4 ? 2 : 1]]]); }
@@ -184,7 +210,14 @@ class Stage {
   private dot(i: Item) { const s = i.scene!, p = s.ptr, f = s.floor; if (p && this.hover === i) return { x: Math.max(this.west, Math.min(236, p.x)), y: Math.max(f - 70, Math.min(f - 1, p.y)) }; const t = this.t; return { x: 120 + Math.sin(t * 1.1) * 86 + Math.sin(t * 2.9) * 18, y: f - 1 - Math.max(0, Math.sin(t * 1.7)) * 26 }; }
 
   /** The first words on a deck, said once, after the lights have come on. */
-  private greet(i: Item) { const op = this.opener(i.id); if (op && !this.still) this.later(1.5, () => { if (!this.open || i.met || !i.on || this.talk) return; const who = i.scene!.blips.find((k) => k.name === op[0]); if (who) { i.met = true; this.say(who, i, who.name, op[1]); } }); }
+  private greet(i: Item) { const op = this.opener(i.id); if (op && !this.still) this.later(1.5, () => { if (!this.open || i.met || !i.on || this.talk) return; const who = i.scene!.blips.find((k) => k.name === op[0]); if (who) { i.met = true; if (i.id === 'top') this.converse(i, this.welcome(who.name, op[1]), true, true); else this.say(who, i, who.name, op[1]); } }); }
+  /** The captain's first words: the mission for a new visitor, and what the crew remember about one who has been before. */
+  private welcome(who: string, first: string): Line[] {
+    const m = memory.log, n = m.parts.length, all = Object.keys(SPARES).length;
+    if (!memory.back) return [[who, first], [who, QUEST.ask]];
+    const hi = m.lastDrops > 0 ? BACK.dropped(m.lastDrops) : m.pets > 0 ? BACK.kind : BACK.hello;
+    return [[who, hi], [who, n >= all ? QUEST.fitted : n ? QUEST.left(all - n) : QUEST.ask]];
+  }
   /** The visitor has come in from outside, or gone back out. */
   enter(inside: boolean) { if (inside === this.open) return; this.open = inside; if (!inside) { this.release(); return; } const first = this.decks()[0]?.i; if (first && !first.met) this.greet(first); }
 
@@ -255,11 +288,11 @@ class Stage {
     const k = this.cat, m = this.me; k.love = Math.max(0, k.love - dt); k.mad = Math.max(0, k.mad - dt); k.belly = Math.max(0, k.belly - dt); k.huff = Math.max(0, k.huff - dt);
     if (k.trap > 0) { k.trap -= dt; if (k.trap <= 0) k.huff = 3.5; }
     if (!m.deck) { k.deck = null; k.x = CAR; k.z = 0; k.held = k.falling = k.nap = false; return; }
-    if (!k.deck) { k.wait -= dt; if (k.wait > 0) return; k.deck = m.deck; k.x = CAR - 4; k.idle = 0; k.pose = 'walk'; k.z = 0; }
+    if (!k.deck) { k.wait -= dt; if (k.wait > 0) return; k.deck = m.deck; k.x = CAR - 4; k.idle = 0; k.pose = 'walk'; k.z = 0; if (!this.catMet) { this.catMet = true; this.catRecall(); } }
     const s = k.deck.scene!, f = s.floor, near = (goal: number, v: number) => { const d = goal - k.x; if (Math.abs(d) < 1) return true; k.dir = d > 0 ? 1 : -1; k.x += Math.sign(d) * Math.min(Math.abs(d), v * dt); return false; };
     if (k.deck !== m.deck) { k.deck = null; k.wait = 0.45; return; }
     if (k.held) { const g = this.grab; if (g) { k.x += (Math.max(this.west, Math.min(236, g.x)) - k.x) * Math.min(1, dt * 22); k.z = Math.max(0, Math.min(f + s.up - 20, f - g.y - 13)); } k.pose = 'hang'; return; }
-    if (k.falling) { k.vz -= G * dt; k.z += k.vz * dt; k.pose = 'air'; if (k.z <= 0) { const hard = -k.vz > 120; k.z = 0; k.vz = 0; k.falling = false; k.pose = 'sit'; if (hard) { k.mad = 2.5; this.converse(k.deck, [['cat', 'Mrrrow.'], ['me', CAT.land]], true); } } return; }
+    if (k.falling) { k.vz -= G * dt; k.z += k.vz * dt; k.pose = 'air'; if (k.z <= 0) { const hard = -k.vz > 120; k.z = 0; k.vz = 0; k.falling = false; k.pose = 'sit'; if (hard) { k.mad = 2.5; if (this.touch) navigator.vibrate?.(30); this.converse(k.deck, [['cat', 'Mrrrow.'], ['me', CAT.land]], true); } } return; }
     if (adrift) { k.pose = 'air'; k.z += (16 + Math.sin(this.t * 0.9 + 2) * 7 - k.z) * Math.min(1, dt * 1.2); return; }
     const drop = () => { k.z = Math.max(0, k.z - 90 * dt); };
     if (k.trap > 0) { k.pose = 'grab'; return; }
@@ -328,18 +361,21 @@ class Stage {
       s.fit(ext, up); c.drawImage(this.frameFor(H, o.n ?? 0), 0, 0);
       const inside = (f: () => void) => { c.save(); c.beginPath(); c.rect(g.L, 0, g.SHAFT - 4 - g.L, H - 8); c.clip(); c.translate(g.IN, up); f(); c.restore(); }, at = (f: () => void) => { c.save(); c.translate(g.IN, up); f(); c.restore(); };
       inside(() => s.render(c)); this.car(c, y, H);
+      const loose = SPARES[item.id] && !memory.log.parts.includes(item.id) ? this.partX(item.id, o.spots()) : null;
+      if (loose !== null) inside(() => part(c, loose, s.floor, this.t, false));
       at(() => this.people(c, s, item!));
       const extra: Lamp[] = []; if (y > -30 && y < H + 30) extra.push({ x: CAR, y: y - up - 16, r: 46, col: '#d9b987' }); if (mine && age > -1) extra.push({ x: m.x, y: s.floor - 16 - m.z, r: 40, col: '#54493a' });
       c.save(); c.beginPath(); if (g.bleed) c.rect(0, 0, g.W, H); else c.rect(13, 0, 286, H); c.clip(); lights.shade(c, g.IN, up, s.lamps, s.ambient, age, extra); c.restore(); // only the ship is lit, not the sky beside it
       inside(() => {
         s.glass(c); if (age > 0.5) s.shine(c);
         if (age < 1.1 && !this.still) { c.globalAlpha = age < 0 ? 1 : Math.max(0, 1 - age); for (const b of s.blips) if ((this.t + b.blink) % 3.7 > 0.14 && b.mood !== 'sleep') { const X = Math.round(b.x) + (b.dir > 0 ? 1 : -1), Y = Math.round(b.y - 10); glow(c, X, Y, 9, b.acc, 0.5); r(c, X - 3, Y, 1, 2, '#f4fbff'); r(c, X + 2, Y, 1, 2, '#f4fbff'); } c.globalAlpha = 1; }
+        if (loose !== null && age > 0.5) part(c, loose, s.floor, this.t, true);
         if (age > 1 && (mine || this.hover === item)) for (const q of item!.spots()) if (q.run && q !== m.spot) this.arrow(c, q);
         if (this.lasing && cat) { const d = this.dot(item!); glow(c, d.x, d.y, 8, '#ff3030', 0.7); r(c, d.x - 1, d.y - 1, 2, 2, '#ff2a2a'); r(c, d.x - 1, d.y - 1, 1, 1, '#ffd0d0'); }
       });
       if (mine && !m.moving && !m.held && age > 0.6 && this.talk?.item !== item) at(() => { // a speech bubble on this deck hides the key hint under it
         if (m.spot) this.prompt(c, m.x, s.floor - 34 - m.z, m.spot.label, !!m.spot.run); else if (m.pal && this.driving && this.talk?.who !== m.pal && m.pal.hi <= 0) this.prompt(c, m.x, s.floor - 34 - m.z, 'TALK', true); else if (cat && this.driving && k.love <= 0 && Math.abs(k.x - m.x) < 22 && k.pose === 'sleep') this.prompt(c, m.x, s.floor - 34 - m.z, 'PET THE CAT', true); });
-    }, (dt) => s.tick(dt), { scene: s, spots: o.spots, stand: o.stand ?? 226, id: o.id ?? '' });
+    }, (dt) => s.tick(dt), { scene: s, spots: () => { const base = o.spots(); return item ? [...base, ...this.partSpot(item, base)] : base; }, stand: o.stand ?? 226, id: o.id ?? '' });
     item = this.items.get(cv); if (!this.dark) item!.since = this.t - 99; return off;
   }
   /** A press on the deck that no Blip and no machine took: pet the cat, or send Sajid there. */

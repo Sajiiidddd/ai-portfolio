@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { GUESTBOOK } from '@/lib/guestbook';
 import { isAdminReq } from '@/lib/admin';
 
 export async function GET(req: NextRequest) {
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest) {
   const [pub, draft, comments, hidden, likes, voteGroups, conf, pend, subRecent, recTotal, recVotes, recsAll,
     topPostsRaw, rc, rs, rr] = await Promise.all([
     prisma.blog.count({ where: { published: true } }),
-    prisma.blog.count({ where: { published: false } }),
+    prisma.blog.count({ where: { published: false, slug: { not: GUESTBOOK } } }),
     prisma.comment.count(),
     prisma.comment.count({ where: { hidden: true } }),
     prisma.commentLike.count(),

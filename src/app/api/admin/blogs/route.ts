@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
+import { GUESTBOOK } from '@/lib/guestbook';
 import { isAdminReq } from '@/lib/admin';
 
 const slugify = (t: string) => t.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -10,6 +11,7 @@ const estimateReadTime = (content: string) => Math.max(1, Math.round(content.tri
 export async function GET(req: NextRequest) {
   if (!isAdminReq(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const posts = await prisma.blog.findMany({
+    where: { slug: { not: GUESTBOOK } },
     orderBy: { createdAt: 'desc' },
     select: { id: true, title: true, slug: true, published: true, tags: true, readTime: true, createdAt: true, updatedAt: true },
   });

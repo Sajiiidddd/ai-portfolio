@@ -1,3 +1,20 @@
+/** Sajid's own details for the off-duty deck. The empty ones are still to come: until they are filled in, the deck stays general and invents nothing. */
+export const ME = {
+  cat: 'Kaju', // the cat's name: a cream Persian, the colour of a cashew
+  bike: '', // the Classic 350's colour, as Royal Enfield names it
+  coffee: '', // his usual order, written to follow "Brew makes", e.g. 'a flat white'
+  games: [] as string[], // what's on the rig
+  trips: [] as string[], // places for the trip planner to name
+};
+const any = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+/** The off-duty deck's notes, using the details above when there are any. */
+export const OFF = {
+  ride: () => `Sajid takes his ${ME.bike ? `${ME.bike} ` : ''}Royal Enfield Classic 350 for a lap of the deck. Listen for the thump.`,
+  coffee: () => `Brew makes ${ME.coffee || 'a coffee'} and hands it to Sajid. He walks faster for a while.`,
+  boot: (again: boolean) => (again ? `The rig is already running. Volt ${ME.games.length ? 'picks something else to play' : 'starts a new race'}.` : `The rig boots: fans spin up, the lights cycle, and ${ME.games.length ? any(ME.games) : 'a racing game'} starts.`),
+  trip: () => `A paper plane leaves Pune, and a new pin goes on the map: ${ME.trips.length ? any(ME.trips) : 'somewhere new'}.`,
+  laser: () => `Laser pointer on. ${ME.cat} chases the red dot for a little while.`,
+};
 export const EMAIL = 'tambolisajid65@gmail.com';
 export const RESUME = 'https://drive.google.com/file/d/1dsQ68O5jGJnARZ-Iyz-LewcEGRuH9JER/view?usp=sharing';
 export const GH = 'https://github.com/Sajiiidddd/';

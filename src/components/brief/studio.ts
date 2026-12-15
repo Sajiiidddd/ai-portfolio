@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { After } from './after';
 import { Arcade } from './arcade';
 import { Build } from './build';
 import { Candles } from './candles';
@@ -13,9 +14,10 @@ import { Pages } from './pages';
 import { Paint } from './paint';
 import { Rail } from './rail';
 import { Records } from './records';
+import { Research } from './research';
 import { Truck } from './truck';
 
-const MAKE: ((k: Kit) => Shot)[] = [(k) => new Launch(k), (k) => new Pages(k), (k) => new Truck(k), (k) => new Door(k), (k) => new Lap(k), (k) => new Paint(k), (k) => new Rail(k), (k) => new Lips(k), (k) => new Candles(k), (k) => new Records(k), (k) => new Arcade(k), (k) => new Build(k), (k) => new Orbit(k)];
+const MAKE: ((k: Kit) => Shot)[] = [(k) => new Launch(k), (k) => new Pages(k), (k) => new Truck(k), (k) => new Door(k), (k) => new Lap(k), (k) => new Paint(k), (k) => new Rail(k), (k) => new Lips(k), (k) => new Candles(k), (k) => new Records(k), (k) => new Arcade(k), (k) => new Research(k), (k) => new Build(k), (k) => new Orbit(k), (k) => new After(k)];
 const V = new T.Vector3();
 const QUAD = 'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}', LEVELS = 6;
 const pass = (fragmentShader: string, uniforms: Record<string, T.IUniform>, more: Partial<T.ShaderMaterialParameters> = {}) => new FullScreenQuad(new T.ShaderMaterial({ vertexShader: QUAD, fragmentShader: 'varying vec2 vUv; ' + fragmentShader, uniforms, depthTest: false, depthWrite: false, ...more }));
@@ -53,7 +55,7 @@ export class Studio {
     try { await s.load; if (this.over) return; s.frame(cam, 0, 0, 0.5, true); gl.setRenderTarget(out); const done = gl.compileAsync(s.scene, cam); gl.setRenderTarget(null); await done; for (const p of [0.1, 0.4, 0.6, 0.7, 0.8, 0.95]) { if (this.over) return; s.frame(cam, 0, 0, p, true); gl.setRenderTarget(out); gl.render(s.scene, cam); gl.setRenderTarget(null); await new Promise((r) => setTimeout(r, 30)); } } catch { /* it will be prepared when first drawn */ }
   }
   /** `w` by `h` on the page, `W` by `H` in the screen's own pixels. */
-  size(w: number, h: number, W: number, H: number) { const cap = Math.min(1, (2 * w) / W); W = Math.round(W * cap); H = Math.round(H * cap); if (w === this.w && h === this.h && W === this.W) return; this.w = w; this.h = h; this.W = W; this.H = H; this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.apply(); }
+  size(w: number, h: number, W: number, H: number) { const cap = Math.min(1, ((this.small ? 1.5 : 2) * w) / W); W = Math.round(W * cap); H = Math.round(H * cap); if (w === this.w && h === this.h && W === this.W) return; this.w = w; this.h = h; this.W = W; this.H = H; this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.apply(); }
   private apply() {
     const a = Math.max(2, Math.round(this.W * this.scale)), b = Math.max(2, Math.round(this.H * this.scale)); this.main.setSize(a, b); this.gate.setSize(a, b); this.kit.res.value.set(a, b); this.u.px.value.set(1 / a, 1 / b); this.u.fx.value = this.fine ? 0 : 1; this.u.crisp.value = this.fine ? 0.22 : mix(0.75, 0.42, smooth(0.6, 1, this.scale)); this.cam.aspect = this.cam2.aspect = this.w / this.h;
     if (!this.glow.length) for (let i = 0; i < LEVELS; i++) this.glow.push(new T.WebGLRenderTarget(1, 1, { format: T.RGBFormat, type: T.UnsignedInt101111Type, depthBuffer: false })); const s = Math.min(1, 1100 / b); this.glow.forEach((g, i) => g.setSize(Math.max(2, Math.round((a * s) / 2 ** (i + 1))), Math.max(2, Math.round((b * s) / 2 ** (i + 1)))));
@@ -68,8 +70,10 @@ export class Studio {
   point(x: number, y: number) { this.goal.set(x, y); }
   tap(x: number, y: number) { const s = this.shots[this.now]; if (!s?.tap || this.dark) return; const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x, y), this.cam); s.tap(r); }
   pick(n: number) { this.shots[5]?.pick?.(n); }
+  /** A stroke for the cat on set `n`, for anyone not using a mouse or a finger. */
+  pet(n: number) { if (!this.dark) this.shots[n]?.pet?.(); }
   /** What is being said on the set in view, and where on the page it comes from. */
-  words() { const s = this.shots[this.now], v = s?.talk; if (!v?.say || this.dark) return null; const q = V.copy(v.at).project(this.cam); return { say: v.say, x: ((q.x + 1) / 2) * this.w, y: ((1 - q.y) / 2) * this.h }; }
+  words() { const s = this.shots[this.now], v = s?.talk; if (!v?.say || this.dark) return null; const q = V.copy(v.at).project(this.cam); return { say: v.say, mew: v.mew, x: ((q.x + 1) / 2) * this.w, y: ((1 - q.y) / 2) * this.h }; }
   /** A slower machine gets a softer picture, not a slower one, and gets the detail back when there is room for it. */
   private pace(dt: number) {
     this.late += (dt * 1000 - this.late) * 0.06; this.calm = Math.max(0, this.calm - dt); if (this.calm > 0) return; const c = this.clock, ms = c.ms; if (this.late > 19 && (!ms || ms > 10)) { if (this.fine) { this.fine = false; this.main.dispose(); this.gate.dispose(); [this.main, this.gate] = this.stock(); } else if (this.scale > 0.6) this.scale = Math.max(0.6, this.scale * (ms ? clamp(Math.sqrt(9.5 / ms), 0.72, 0.92) : 0.85)); else return; this.apply(); this.calm = 1.2; this.late = 16; }

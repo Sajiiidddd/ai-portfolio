@@ -156,23 +156,25 @@ const inked = (key: string, w: number, h: number, paint: (c: Ctx) => void) => {
 };
 
 /* ---------- Sajid ---------- */
-const HEAD = ['...hhhhhh...', '..hHHhhhhh..', '.hhHhhhhhhh.', '.hssshhhhhh.', '.ssssssshhh.', '.skssksssh..', '.ssssssssd..', '.sbbbbssbd..', '.bbmmbbbbd..', '..bbbbbbd...', '....sdd.....'];
-const BODY = ['..ggGGggg...', '.gggGaGggg..', '.gggGaGggD..', '.ggggagggD..', '.gggGYGggD..', '.ggggggggD..', '.DggggggDD..'];
+/** Curls on top, moustache and goatee, facing left. */
+const HEAD = ['..h.hh.hh...', '.hhhhhhhhhh.', 'hhHhhHhhHhhh', 'hHhhHhhhhHhh', 'hhshhshhhhhh', '.sssssshhhh.', '.hhshhsssh..', '.skssksssh..', '.sssdssssd..', '.bbbbssssd..', '.bmmbsssd...', '..sbbssd....', '...bbdd.....'];
+/** A green polo: collar, a placket with one button. */
+const BODY = ['..GGgggGG...', '.gggGBGggD..', '.ggggBgggD..', '.ggggggggD..', '.ggggggggD..', '.ggggggggD..', '.DggggggDD..'];
 const LEG = [
   ['..nnnnnnN...', '..nnn.nnN...', '..nn..nnN...', '..nn..nnN...', '..nn..nnN...', '.www.wwww...'],
   ['..nnnnnnN...', '..nnnnnNN...', '.nnn..nNN...', '.nn....NN...', 'nnn....NNN..', 'www.....www.'],
   ['..nnnnnnN...', '..nnnnnN....', '...nnnnN....', '...nnnN.....', '...nn.NN....', '..www..w....'],
 ];
-const SKIN: Record<string, string> = { h: '#1a1210', H: '#4a352b', s: '#cf9367', d: '#a66c47', k: '#14100e', b: '#2b1d17', m: '#b5714c', g: '#5d7d46', D: '#425c34', G: '#f2e9c9', a: '#ffc04d', Y: '#ffc04d', n: '#2c3a5e', N: '#1d2742', w: '#f2efe6' };
+const SKIN: Record<string, string> = { h: '#1a1210', H: '#3a2a22', s: '#b47a55', d: '#8d5a3c', k: '#14100e', b: '#2b1d17', m: '#9a5a4a', g: '#3f6a45', D: '#2d4e33', G: '#2d4e33', B: '#efe6d0', n: '#2c3a5e', N: '#1d2742', w: '#f2efe6' };
 /** `held`: dangling from the visitor's hand, both arms up and legs kicking. `dazed`: eyes swirled after a fall. */
 export const drawSajid = (c: Ctx, x: number, y: number, t: number, wave: boolean, go?: { dir: 1 | -1; step: number; moving: boolean }, drift = false, held = false, dazed = false) => {
   const R = (go?.dir ?? -1) > 0, phase = go?.moving ? Math.floor(go.step * 4) % 4 : -1, leg = held ? 1 + (Math.floor(t * 9) % 2) : drift ? 1 : phase < 0 ? 0 : phase % 2 ? 2 : 1, swing = held || phase < 0 ? 0 : [2, 0, -2, 0][phase];
   const shut = dazed || t % 4.1 < 0.12, up = held ? 2 : wave ? 1 + (Math.floor(t * 6) % 2) : 0, bob = leg === 2 && !held ? 1 : 0;
   const pic = inked(`s${leg}${swing}${shut}${up}${held ? 'h' : ''}`, 17, 27, (k) => {
-    k.translate(1, 0); const map = shut ? { ...SKIN, k: SKIN.d } : SKIN; spr(k, HEAD, 1, 3, map); spr(k, LEG[leg], 1, 21, map); spr(k, BODY, 1, 14, map);
-    if (up) { r(k, 10, 9, 2, 7, SKIN.D); r(k, 10 + up, 5, 2, 4, SKIN.s); r(k, 10 + up, 4, 3, 2, SKIN.s); }
-    if (held) { r(k, 1, 12, 2, 3, SKIN.D); r(k, 0, 10, 2, 3, SKIN.D); r(k, -1, 7, 2, 3, SKIN.s); r(k, -1, 6, 3, 2, SKIN.s); }
-    else if (!up) for (let j = 0; j < 7; j++) r(k, 7 + Math.round((swing * j) / 6), 15 + j, 2, 1, j > 5 ? SKIN.s : j ? SKIN.D : SKIN.g);
+    k.translate(1, 0); const map = shut ? { ...SKIN, k: SKIN.d } : SKIN; spr(k, HEAD, 1, 1, map); spr(k, LEG[leg], 1, 21, map); spr(k, BODY, 1, 14, map);
+    if (up) { r(k, 10, 9, 2, 5, SKIN.s); r(k, 10, 14, 2, 2, SKIN.D); r(k, 10 + up, 5, 2, 4, SKIN.s); r(k, 10 + up, 4, 3, 2, SKIN.s); }
+    if (held) { r(k, 1, 12, 2, 3, SKIN.D); r(k, 0, 10, 2, 3, SKIN.s); r(k, -1, 7, 2, 3, SKIN.s); r(k, -1, 6, 3, 2, SKIN.s); }
+    else if (!up) for (let j = 0; j < 7; j++) r(k, 7 + Math.round((swing * j) / 6), 15 + j, 2, 1, j > 2 ? SKIN.s : j ? SKIN.D : SKIN.g);
   });
   c.save(); c.translate(Math.round(x), Math.round(y) - 28 - bob); if (R) c.scale(-1, 1); c.drawImage(pic, -8, 0); c.restore();
   if (dazed) stars(c, x, y - 31, t);
@@ -182,37 +184,45 @@ export const stars = (c: Ctx, x: number, y: number, t: number) => { for (let i =
 /** A mug of coffee in his hand, steaming. */
 export const mug = (c: Ctx, x: number, y: number, t: number, dir: 1 | -1) => { const X = Math.round(x + (dir > 0 ? -1 : -2)), Y = Math.round(y); r(c, X - 1, Y - 1, 6, 6, K.ink); r(c, X, Y, 4, 4, K.cream); r(c, X, Y, 4, 1, '#6b3a1f'); r(c, dir > 0 ? X - 2 : X + 4, Y + 1, 2, 2, K.ink); for (let i = 0; i < 2; i++) { const p = (t * 0.9 + i * 0.5) % 1; r(c, X + 1 + i + Math.round(Math.sin(p * 9 + i) * 1), Y - 3 - p * 7, 1, 2, p > 0.6 ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.7)'); } };
 
+/** A spare part lying on a deck: a brass cog. With `shine` it draws only the twinkle, which goes over the deck's lighting. */
+const COG = ['..o.o..', '.ooooo.', 'ooHHHoo', '.oH.Ho.', 'ooHHHoo', '.ooooo.', '..o.o..'];
+export const part = (c: Ctx, x: number, floor: number, t: number, shine: boolean) => {
+  const X = Math.round(x);
+  if (!shine) { c.drawImage(inked('cog', 7, 7, (k) => spr(k, COG, 0, 0, { o: '#d9a441', H: '#7a5418' })), X - 4, floor - 8); return; }
+  const p = (t * 0.6 + X * 0.037) % 1; if (p > 0.3) return; const a = 1 - Math.abs(p - 0.15) / 0.15;
+  glow(c, X + 1, floor - 6, 7, '#ffd37a', 0.4 * a); if (a > 0.35) { r(c, X + 1, floor - 10, 1, 5, '#fff6d8'); r(c, X - 1, floor - 8, 5, 1, '#fff6d8'); }
+};
 /** Sajid on the bike, in an open-face helmet: seated, arms out to the bars. `x` is the seat, `y` the top of it. */
 const HELMET = ['..tttttttt...', '.tTTtttttttt.', 'tTtttttttttt.', 'tttttttttttt.', 'bbbb.........'];
 export const drawRider = (c: Ctx, x: number, y: number, t: number, dir: 1 | -1) => {
   const shut = t % 4.1 < 0.12, pic = inked(`ride${shut}`, 17, 26, (k) => {
-    k.translate(2, 0); const map = shut ? { ...SKIN, k: SKIN.d } : SKIN; spr(k, HEAD, 0, 1, map); spr(k, HELMET, -1, 0, { t: '#efe6d0', T: '#fffbea', b: '#2a1d17' }); r(k, 4, 0, 2, 4, K.red); spr(k, BODY, 1, 12, map);
-    r(k, 1, 13, 2, 2, SKIN.D); r(k, -1, 14, 3, 2, SKIN.D); r(k, -2, 15, 2, 2, SKIN.s); // the arm, out to the bars
+    k.translate(2, 0); const map = shut ? { ...SKIN, k: SKIN.d } : SKIN; spr(k, HEAD.slice(1), 0, 0, map); spr(k, HELMET, -1, 0, { t: '#efe6d0', T: '#fffbea', b: '#2a1d17' }); r(k, 4, 0, 2, 4, K.red); spr(k, BODY, 1, 12, map);
+    r(k, 1, 13, 2, 2, SKIN.D); r(k, -1, 14, 3, 2, SKIN.s); r(k, -2, 15, 2, 2, SKIN.s); // the arm, short sleeve, out to the bars
     r(k, 0, 19, 9, 3, SKIN.n); r(k, 0, 19, 9, 1, '#3d4d7a'); r(k, -1, 19, 3, 6, SKIN.n); r(k, 1, 21, 1, 4, SKIN.N); r(k, -2, 24, 4, 2, SKIN.w);
   });
   c.save(); c.translate(Math.round(x), Math.round(y) - 20); if (dir > 0) c.scale(-1, 1); c.drawImage(pic, -6, 0); c.restore();
 };
 
-/* ---------- Cache, the ship's cat ---------- */
+/* ---------- the ship's cat: a cream Persian, drawn from the real one. Copper eyes, a pink nose, a white muzzle, faint stripes on the forehead, and a pale plume of a tail (T). ---------- */
 export type CatPose = 'sit' | 'walk' | 'sleep' | 'air' | 'hiss' | 'belly' | 'grab' | 'hang' | 'crouch';
 const CAT: Record<string, string[]> = {
-  hiss0: ['.............SS.', '............SoS.', '.....oooo...oSo.', '....oSoSoo..oo..', '...oooooooooo...', '.o.oooooooooo...', 'ooooo.....ooo...', 'kokoo.....oo....', 'owpo......oo....', '.oo.......oo....', '.oo.......oo....', '.ww.......ww....'],
-  hiss1: ['............S.S.', '............SoS.', '.....oooo...oSo.', '....oSoSoo..oo..', '...oooooooooo...', '.o.oooooooooo...', 'ooooo.....ooo...', 'kokoo.....oo....', 'owpo......oo....', '.oo.......oo....', '.oo.......oo....', '.ww.......ww....'],
-  belly0: ['..w.w...w.w...', '..o.o...o.o...', 'oooowwwwwwooo.', 'okkowwwwwwoooS', 'owwoooooooooSo', '.ooooooooooo..'],
-  belly1: ['.w.w.....w.w..', '.o.o.....o.o..', 'oooowwwwwwooo.', 'okkowwwwwwoooS', 'owwoooooooooSo', '.ooooooooooo..'],
-  hang0: ['.o..o..', '.oooo..', 'okoko..', 'owwoo..', '.ooo...', '.oSoo..', '.ooSo..', '.oSoo..', '.ooSo..', '.oooo..', '.w.ow..', '.w..w..', '....o..', '....o..', '....S..'],
-  hang1: ['.o..o..', '.oooo..', 'okoko..', 'owwoo..', '.ooo...', '.oSoo..', '.ooSo..', '.oSoo..', '.ooSo..', '.oooo..', '.w..w..', 'w...w..', '...o...', '...o...', '...S...'],
-  sit0: ['.o..o.......', '.oooo.......', 'okokoo......', 'owwooo......', '.ooooo......', '..oooSoo..S.', '..wooSoSo..o', '..wooooSo..o', '..wo.wooooo.', '..ww.wwooo..'],
-  sit1: ['.o..o.......', '.oooo.......', 'okokoo......', 'owwooo......', '.ooooo......', '..oooSoo....', '..wooSoSo.S.', '..wooooSo.o.', '..wo.woooooo', '..ww.wwooo..'],
-  walk0: ['.o..o........S', '.oooo.......o.', 'okokoo......o.', 'owwooooSoSooo.', '..oooooSoSooo.', '..wwoooooooo..', '..oo.o...oo.o.', '.ww...w.ww..w.'],
-  walk1: ['.o..o......S..', '.oooo.......o.', 'okokoo......o.', 'owwooooSoSooo.', '..oooooSoSooo.', '..wwoooooooo..', '...oo.....oo..', '...ww.....ww..'],
-  sleep0: ['......oooo....', '.o.o.oSoSooo..', 'ooooooSoSoSoo.', 'oKoKooooooooo.', 'owwooooowwwwoS'],
-  sleep1: ['..............', '.o.oooSoSoo...', 'ooooooSoSoSoo.', 'oKoKooooooooo.', 'owwooooowwwwoS'],
+  hiss0: ['........o.o..TT.', '.....ooooooo.TwT', '....ooSooSoooTwT', '...oooooooooooS.', '.o.oooooooooooo.', 'oooooooooooooo..', 'okooko....ooo...', 'owpwoo....ooo...', 'wwwww......oo...', '.ww........oo...', '.ww........oo...', '.ww.......www...'],
+  hiss1: ['.......o.o.o.T.T', '.....ooooooo.TwT', '....ooSooSoooTwT', '...oooooooooooS.', '.o.oooooooooooo.', 'oooooooooooooo..', 'okooko....ooo...', 'owpwoo....ooo...', 'wwwww......oo...', '.ww........oo...', '.ww........oo...', '.ww.......www...'],
+  belly0: ['..w.w...w.w...', '..o.o...o.o...', 'oooowwwwwwoooS', 'okkowwwwwwwooS', 'owpoooooooooSS', '.oooooooooooS.'],
+  belly1: ['.w.w.....w.w..', '.o.o.....o.o..', 'oooowwwwwwoooS', 'okkowwwwwwwooS', 'owpoooooooooSS', '.oooooooooooS.'],
+  hang0: ['.o..o..', 'oooooo.', 'okooko.', 'owpwoo.', 'wwwwwo.', 'wwwooo.', 'oooooS.', 'ooooSo.', 'oooooS.', '.ooooo.', '.w..ow.', '.w...w.', '....oo.', '....oS.', '....SS.'],
+  hang1: ['.o..o..', 'oooooo.', 'okooko.', 'owpwoo.', 'wwwwwo.', 'wwwooo.', 'oooooS.', 'ooooSo.', 'oooooS.', '.ooooo.', '.w...w.', 'w....w.', '...oo..', '...oS..', '...SS..'],
+  sit0: ['..o...o.......', '.oooSooo......', 'ooSoSoooo.....', 'okoookooo.....', 'owwpwwoooo..T.', 'wwwwwwooooo.TT', '.wwwwoooooo.Tw', 'w.wwoSoooooTw.', '.wwoooSooooTw.', '.ww.wwooooTw..'],
+  sit1: ['..o...o.......', '.oooSooo......', 'ooSoSoooo.....', 'okoookooo.....', 'owwpwwoooo...T', 'wwwwwwooooo.TT', '.wwwwoooooo.Tw', 'w.wwoSoooooTw.', '.wwoooSooooTw.', '.ww.wwooooTw..'],
+  walk0: ['.o...o.......T', 'ooSooo......TT', 'okooko.....TT.', 'owpwooooooooo.', 'wwwwoooooSoooS', '.wwooooooooooS', '..oo.o...oo.o.', '.ww...w.ww..w.'],
+  walk1: ['.o...o......T.', 'ooSooo.....TT.', 'okooko.....TT.', 'owpwooooooooo.', 'wwwwoooooSoooS', '.wwooooooooooS', '...oo.....oo..', '...ww.....ww..'],
+  sleep0: ['.....oooooo...', '.o.ooooooSooo.', 'oooooooooooooo', 'oKoKooooooooSo', 'wwpwwSSSSSSSo.'],
+  sleep1: ['..............', '.o.ooooooooo..', 'oooooooooooooo', 'oKoKooooooooSo', 'wwpwwSSSSSSSo.'],
 };
 export const drawCat = (c: Ctx, x: number, y: number, t: number, pose: CatPose, dir: 1 | -1, love = 0) => {
   const f = (n: number) => Math.floor(t * n) % 2, key = pose === 'sleep' ? `sleep${f(0.8)}` : pose === 'sit' ? `sit${f(0.7)}` : pose === 'hiss' ? `hiss${f(6)}` : pose === 'belly' ? `belly${f(1.4)}` : pose === 'grab' ? `belly${f(12)}` : pose === 'hang' ? `hang${f(5)}` : `walk${pose === 'air' ? f(1.5) : pose === 'crouch' ? 1 : f(9)}`;
   const rows = CAT[key], shut = pose !== 'hiss' && t % 5.3 < 0.14, w = rows[0].length, low = pose === 'crouch' ? 1 : 0, wig = pose === 'crouch' ? f(14) : 0;
-  const pic = inked(`c${key}${shut}`, w, rows.length, (k) => spr(k, rows, 0, 0, { o: '#f2a04e', S: '#c46a28', w: '#fff3dc', k: shut ? '#c46a28' : '#1c1512', K: '#8a4518', p: '#ff8aa0' }));
+  const pic = inked(`c${key}${shut}`, w, rows.length, (k) => spr(k, rows, 0, 0, { o: '#e6bf98', S: '#c48c5f', w: '#f7ece0', T: '#efd9bf', k: shut ? '#c48c5f' : '#b5601a', K: '#a8774f', p: '#d9968f' }));
   c.save(); c.translate(Math.round(x) + wig, Math.round(y) - rows.length - 1 + low); if (dir > 0) c.scale(-1, 1); c.drawImage(pic, pose === 'hang' ? -4 : -8, 0); c.restore();
   if (pose === 'hiss' && f(3)) text(c, 'HSS', x + (dir > 0 ? 6 : -18), y - 19, '#ffd6c8');
   for (let i = 0; i < 3 && love > 0; i++) { const p = (1.6 - love) * 0.8 - i * 0.22; if (p > 0 && p < 1) spr(c, ['r.r', 'rrr', '.r.'], x - 5 + i * 5 + Math.sin(p * 6 + i) * 2, y - 14 - p * 12, { r: K.red }); }

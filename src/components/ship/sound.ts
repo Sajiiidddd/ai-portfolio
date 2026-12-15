@@ -1,5 +1,6 @@
 /* Sound is made on the spot, no audio files. It stays silent until the visitor turns it on. */
-let ac: AudioContext | null = null, out: GainNode | null = null, on = false, rumble: { g: GainNode; f: BiquadFilterNode } | null = null;
+import { type CatVoice, catVoice } from '@/lib/mew';
+let ac: AudioContext | null = null, out: GainNode | null = null, on = false, rumble: { g: GainNode; f: BiquadFilterNode } | null = null, kaju: CatVoice | null = null;
 
 const beep = (f0: number, f1: number, len: number, type: OscillatorType = 'square', vol = 0.1, delay = 0) => {
   if (!on || !ac || !out) return; const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
@@ -36,8 +37,8 @@ const play = () => {
 
 export const sound = {
   set(v: boolean) {
-    on = v; if (v && !ac) { ac = new AudioContext(); out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination); }
-    if (v) { void ac!.resume(); this.ding(); play(); } else { clearInterval(clock); clearInterval(thump); thump = undefined; if (rumble) rumble.g.gain.value = 0; }
+    on = v; if (v && !ac) { ac = new AudioContext(); out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination); const cat = ac.createGain(); cat.gain.value = 0.55; cat.connect(out); kaju = catVoice(ac, cat); }
+    if (v) { void ac!.resume(); this.ding(); play(); } else { clearInterval(clock); clearInterval(thump); thump = undefined; if (rumble) rumble.g.gain.value = 0; kaju?.hush(); }
   },
   step(n: number) { beep(n % 2 ? 150 : 120, 70, 0.05, 'triangle', 0.16); },
   ding() { beep(880, 880, 0.18, 'sine', 0.12); beep(1318, 1318, 0.3, 'sine', 0.1, 0.1); },
@@ -48,8 +49,9 @@ export const sound = {
   jump() { beep(220, 520, 0.14, 'square', 0.05); },
   count() { beep(440, 440, 0.16, 'square', 0.09); },
   zap() { beep(900, 180, 0.1, 'square', 0.03); },
-  purr() { for (let i = 0; i < 9; i++) beep(58, 46, 0.07, 'sawtooth', 0.05, i * 0.085); },
-  meow() { beep(620, 880, 0.12, 'sawtooth', 0.03); beep(880, 520, 0.22, 'sawtooth', 0.03, 0.11); },
+  /** The cat: her own voice, the same one she has in the film. */
+  purr() { if (on) kaju?.say('purr'); },
+  meow() { if (on) kaju?.say('meow'); },
   hiss() { hush(0.5, 4200, 0.16, 0.8); },
   /** The crew, cross: a low grumble. */
   grumble() { for (let i = 0; i < 4; i++) beep(150 - i * 12, 110 - i * 10, 0.09, 'square', 0.05, i * 0.1); },

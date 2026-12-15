@@ -32,7 +32,7 @@ test('you can climb in, walk Sajid to a machine with the keys, and use it', asyn
 test('a deck wakes up when you reach it, and the map counts it', async ({ page }) => {
   const d = await deck(page, 'samiksha');
   await expect(d).toHaveClass(/ on/, { timeout: 10_000 });
-  await expect(page.getByRole('navigation', { name: 'Decks' }).locator('p')).not.toContainText('0/11');
+  await expect(page.getByRole('navigation', { name: 'Decks' }).locator('p').first()).not.toContainText('0/11');
 });
 
 test('the off-duty deck works: coffee, the bike, the rig', async ({ page }) => {
@@ -46,12 +46,44 @@ test('the off-duty deck works: coffee, the bike, the rig', async ({ page }) => {
   await expect(a).toContainText('The rig boots', { timeout: 15_000 });
 });
 
+test('spare parts are counted on the map, and remembered next time', async ({ page }) => {
+  await page.goto('/rocket');
+  const spares = page.locator('nav.map .spares'); // the map is inert until you are aboard
+  await expect(spares).toContainText('0/10');
+  await page.evaluate(() => localStorage.setItem('ship-log', JSON.stringify({ visits: 1, drops: 0, lastDrops: 0, pets: 0, parts: ['zenius', 'f1'] })));
+  await page.reload();
+  await expect(spares).toContainText('2/10');
+});
+
+test('the crew remember a visitor who comes back', async ({ page, context }) => {
+  await page.goto('/rocket');
+  await page.evaluate(() => localStorage.setItem('ship-log', JSON.stringify({ visits: 1, drops: 2, lastDrops: 0, pets: 0, parts: ['zenius'] })));
+  const again = await context.newPage(); // a new tab is a new visit
+  await again.goto('/rocket');
+  await again.evaluate(() => scrollTo(0, innerHeight * 1.6 + 4));
+  await expect(again.locator('p.sr[aria-live]')).toContainText('dropped him twice', { timeout: 15_000 });
+  await expect(again.locator('p.sr[aria-live]')).toContainText('Nine parts', { timeout: 15_000 });
+});
+
+test('a visitor can sign the crew’s logbook', async ({ page }) => {
+  const d = await deck(page, 'offduty'), book = d.locator('.logbook');
+  await book.scrollIntoViewIfNeeded();
+  await book.getByLabel('Your name').fill('Test pilot');
+  await book.getByLabel('Leave a line before you go').fill('Smooth ride, great coffee.');
+  await book.getByRole('button', { name: 'Sign the logbook' }).click();
+  await expect(book.getByRole('status')).toContainText('Signed');
+  await expect(book.locator('.entries')).toContainText('Test pilot Smooth ride, great coffee.');
+  const list = await (await page.request.get('/api/guestbook')).json();
+  expect(list[0]).toMatchObject({ name: 'Test pilot', text: 'Smooth ride, great coffee.' });
+  expect((await page.request.post('/api/guestbook', { data: { text: 'x'.repeat(141) } })).status()).toBe(400);
+});
+
 test('the short version is one click away, and so is the way back', async ({ page }) => {
   await page.goto('/rocket');
   await page.getByRole('link', { name: 'In a hurry? Read this' }).click();
   await expect(page).toHaveURL(/\/brief$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('I take AI from an empty repo to production');
-  await page.getByRole('link', { name: 'Contact', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Contact', exact: true }).click();
   await page.getByRole('link', { name: 'Board the ship' }).click();
   await expect(page.getByRole('button', { name: 'Climb in' })).toBeVisible();
   await page.goBack(); // also after jumping to a section, which the browser keeps in its history
@@ -64,7 +96,7 @@ test('the short version lights its sets, and holds still when asked to', async (
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/brief');
   await expect(page.locator('.film')).toHaveClass(/lit|flat/, { timeout: 30_000 });
-  for (const title of [/show their sources/, /Which ones differ/, /I built one/, /lap by lap/, /paints the feeling/, /Every shirt like it/, /with the sound off/, /One of them wins/, /all in one place/, /Where it all began/, /Where I/, /I write about/, /Got something to ship/]) {
+  for (const title of [/show their sources/, /Which ones differ/, /I built one/, /lap by lap/, /paints the feeling/, /Every shirt like it/, /with the sound off/, /One of them wins/, /all in one place/, /Where it all began/, /A paper on stage/, /Where I/, /I write about/, /Got something to ship/, /After hours/]) {
     const h = page.getByRole('heading', { name: title }); await h.scrollIntoViewIfNeeded(); await expect(h).toBeVisible();
   }
   expect(errors).toEqual([]);
@@ -94,11 +126,47 @@ test('every word in the toolkit opens the whole toolkit, with that word picked o
   await page.keyboard.press('Escape'); await expect(d).toBeHidden(); await expect(word).toBeFocused();
 });
 
+test('a project’s story moves on a step as the page goes by, and any step can be picked', async ({ page }) => {
+  await page.goto('/brief');
+  const tale = page.locator('#samiksha .tale'), steps = tale.getByRole('button');
+  await expect(steps).toHaveText(['In short', 'Where it started', 'What I built', 'How it works', 'What came out']);
+  await steps.nth(3).click(); await expect(tale).toHaveAttribute('data-ch', '3'); await expect(steps.nth(3)).toHaveAttribute('aria-current', 'step');
+  await page.evaluate(() => scrollBy(0, -innerHeight * 0.7)); await expect(tale).not.toHaveAttribute('data-ch', '3');
+});
+
+test('picking a tool shows the projects that used it, each a click from its story', async ({ page }) => {
+  await page.goto('/brief');
+  const word = page.locator('.fuel').getByRole('button', { name: 'MCP', exact: true }); await word.scrollIntoViewIfNeeded(); await word.click();
+  const d = page.getByRole('dialog', { name: 'The toolkit' }), proof = d.locator('.proof-of'); await expect(proof).toContainText('MCP in my projects');
+  await expect(proof.getByRole('button')).toHaveText([/Zendesk MCP Server/, /MCP Deep Researcher/]);
+  await proof.getByRole('button', { name: /MCP Deep Researcher/ }).click(); const s = page.getByRole('dialog', { name: 'MCP Deep Researcher' }); await expect(s).toBeVisible();
+  await expect(s.getByRole('link', { name: 'Read the paper' })).toHaveAttribute('href', /drive\.google\.com/);
+});
+
+test('the research scene leads to the paper and the patent, and the chapter bar jumps to it', async ({ page }) => {
+  await page.goto('/brief');
+  await page.getByRole('navigation', { name: 'Chapters' }).getByRole('link', { name: 'Research' }).click(); await expect(page).toHaveURL(/#research$/);
+  const r = page.locator('#research'); await expect(r.getByRole('link', { name: 'Read the paper' })).toHaveAttribute('href', /drive\.google\.com/);
+  await r.getByRole('button', { name: 'About the patent' }).click(); await expect(page.getByRole('dialog', { name: 'SAMIKSHA' })).toBeVisible();
+});
+
+test('Kaju stays quiet until the sound goes on, and then she sounds like a cat, never a reading voice', async ({ page }) => {
+  test.slow(); // her set is one of the last to be built, and slow on a machine with no graphics card
+  await page.addInitScript(() => { const w = window as unknown as { heard: number; read: string[] }; w.heard = 0; w.read = []; const make = BaseAudioContext.prototype.createOscillator; BaseAudioContext.prototype.createOscillator = function () { w.heard++; return make.call(this); }; speechSynthesis.speak = (u) => { w.read.push(u.text); }; });
+  await page.goto('/brief'); const r = page.locator('#research'); await r.scrollIntoViewIfNeeded(); const heard = () => page.evaluate(() => (window as unknown as { heard: number; read: string[] }).heard), read = () => page.evaluate(() => (window as unknown as { heard: number; read: string[] }).read);
+  await r.getByRole('button', { name: 'pet Kaju' }).click(); await page.waitForTimeout(300); expect(await heard()).toBe(0);
+  await r.getByRole('button', { name: 'Turn the sound on' }).click(); await expect(r.getByRole('button', { name: 'Turn the sound off' })).toBeVisible(); await expect.poll(heard).toBeGreaterThan(0);
+  const before = await heard(); await expect.poll(async () => { await r.getByRole('button', { name: 'pet Kaju' }).click(); await page.waitForTimeout(400); return heard(); }, { timeout: 75_000 }).toBeGreaterThan(before); /* once her set has been built, a stroke purrs */
+  expect(await read()).toEqual([]); // and nothing of hers is read out
+  await expect(page.locator('#after').getByRole('button', { name: 'Turn the sound off' })).toBeAttached(); // one switch for the whole page
+});
+
 test('the last scene lists the latest writing and the contact form', async ({ page }) => {
   await page.goto('/brief');
   const writing = page.locator('#writing'); await writing.scrollIntoViewIfNeeded();
   await expect(writing.getByRole('link', { name: 'All posts' })).toHaveAttribute('href', '/blogs');
   for (const a of await writing.locator('.posts a').all()) await expect(a).toHaveAttribute('href', /^\/blogs\/[\w-]+$/);
+  for (const q of await writing.locator('.posts q').all()) expect((await q.textContent())?.length).toBeGreaterThan(20); // each post shows the line it opens with
   await expect(page.locator('#contact').getByRole('link', { name: 'Contact form' })).toHaveAttribute('href', '/contact');
 });
 

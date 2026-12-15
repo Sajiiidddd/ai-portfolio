@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { isAdmin, adminConfigured } from '@/lib/admin';
 import { prisma } from '@/lib/prisma';
+import { GUESTBOOK } from '@/lib/guestbook';
 import AdminDashboard from '@/components/AdminDashboard';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,7 @@ export default async function AdminPage() {
   if (!(await isAdmin())) redirect('/admin/login');
 
   const posts = await prisma.blog.findMany({
+    where: { slug: { not: GUESTBOOK } }, // the ship's logbook is not a post; its entries show with the comments
     orderBy: { createdAt: 'desc' },
     select: { id: true, title: true, slug: true, description: true, content: true, tags: true, readTime: true, published: true, createdAt: true, updatedAt: true },
   });

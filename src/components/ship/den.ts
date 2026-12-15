@@ -2,6 +2,7 @@
 import { type Co, type Ctx, K, blip, disc, drawRider, glow, hop, line, r, text, tween, wait, walk } from './px';
 import { floorLamp, plant, shelf, sofa, tyres } from './props';
 import { Scene, crate, lamp, light, pane, room, wall } from './scene';
+import { OFF } from './data';
 import { sound } from './sound';
 
 /* ===== Off duty: the things Sajid does when he isn't building. Every piece of it does something. ===== */
@@ -113,7 +114,7 @@ export class Den extends Scene {
     b.v = 0;
   }
   ride() {
-    if (this.riding) return; const s = this, b = this.bike; this.onNote('Sajid takes his Royal Enfield Classic 350 for a lap of the deck. Listen for the thump.');
+    if (this.riding) return; const s = this, b = this.bike; this.onNote(OFF.ride());
     if (this.still) { this.onSay('me', 'Thump, thump. Best sound there is.'); return; }
     this.riding = true; this.onRide(true, b.x);
     this.run((function* (): Co {
@@ -125,7 +126,7 @@ export class Den extends Scene {
 
   /* ---------- coffee ---------- */
   coffee() {
-    if (this.brewing) return; this.onNote('Brew makes a coffee and hands it to Sajid. He walks faster for a while.');
+    if (this.brewing) return; this.onNote(OFF.coffee());
     if (this.still) { this.onCoffee(); return; }
     const s = this, b = this.brew; this.brewing = true;
     this.run((function* (): Co {
@@ -138,7 +139,7 @@ export class Den extends Scene {
 
   /* ---------- the rig ---------- */
   boot() {
-    const again = this.rig > 0; this.onNote(again ? 'The rig is already running. Volt starts a new race.' : 'The rig boots: fans spin up, the lights cycle, and a racing game starts.');
+    const again = this.rig > 0; this.onNote(OFF.boot(again));
     if (this.still) { this.rig = 2; this.booted = 9; return; }
     if (again) { this.road = 0; this.run(hop(this.volt, 2, 5)); return; }
     const s = this, v = this.volt; sound.boot(); this.rig = 1; this.booted = 0;
@@ -147,12 +148,12 @@ export class Den extends Scene {
 
   /* ---------- the map ---------- */
   trip() {
-    if (this.plane) return; const to = LAND[Math.floor(Math.random() * LAND.length)]; this.trips++; this.onNote('A paper plane leaves Pune, and a new pin goes on the map: somewhere new.');
+    if (this.plane) return; const to = LAND[Math.floor(Math.random() * LAND.length)]; this.trips++; this.onNote(OFF.trip());
     if (this.still) { this.pins = [...this.pins, to].slice(-5); return; }
     this.plane = { a: PUNE, b: to, p: 0 }; sound.whoosh();
   }
 
-  laser() { this.onNote('Laser pointer on. Cache chases the red dot for a little while.'); this.onLaser(); }
+  laser() { this.onNote(OFF.laser()); this.onLaser(); }
 
   step(dt: number) {
     this.puffs = this.puffs.filter((p) => { p.p += dt / 0.9; p.x += p.vx * dt; p.y += p.vy * dt; return p.p < 1; });
