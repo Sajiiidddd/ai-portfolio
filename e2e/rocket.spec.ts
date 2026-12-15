@@ -32,7 +32,18 @@ test('you can climb in, walk Sajid to a machine with the keys, and use it', asyn
 test('a deck wakes up when you reach it, and the map counts it', async ({ page }) => {
   const d = await deck(page, 'samiksha');
   await expect(d).toHaveClass(/ on/, { timeout: 10_000 });
-  await expect(page.getByRole('navigation', { name: 'Decks' }).locator('p')).not.toContainText('0/10');
+  await expect(page.getByRole('navigation', { name: 'Decks' }).locator('p')).not.toContainText('0/11');
+});
+
+test('the off-duty deck works: coffee, the bike, the rig', async ({ page }) => {
+  const d = await deck(page, 'offduty'), a = d.locator('.answer');
+  await expect(d).toHaveClass(/ on/, { timeout: 10_000 });
+  await d.getByRole('button', { name: 'Make a coffee' }).click();
+  await expect(a).toContainText('Brew makes a coffee', { timeout: 15_000 });
+  await d.getByRole('button', { name: 'Take the bike out' }).click();
+  await expect(a).toContainText('Royal Enfield', { timeout: 15_000 });
+  await d.getByRole('button', { name: 'Boot the rig' }).click();
+  await expect(a).toContainText('The rig boots', { timeout: 15_000 });
 });
 
 test('the short version is one click away, and so is the way back', async ({ page }) => {
@@ -53,7 +64,7 @@ test('the short version lights its sets, and holds still when asked to', async (
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/brief');
   await expect(page.locator('.film')).toHaveClass(/lit|flat/, { timeout: 30_000 });
-  for (const title of [/show their sources/, /Which ones differ/, /I built one/, /lap by lap/, /paints the feeling/, /Every shirt like it/, /with the sound off/, /One of them wins/, /all in one place/, /Where it all began/, /Where I/, /Got something to ship/]) {
+  for (const title of [/show their sources/, /Which ones differ/, /I built one/, /lap by lap/, /paints the feeling/, /Every shirt like it/, /with the sound off/, /One of them wins/, /all in one place/, /Where it all began/, /Where I/, /I write about/, /Got something to ship/]) {
     const h = page.getByRole('heading', { name: title }); await h.scrollIntoViewIfNeeded(); await expect(h).toBeVisible();
   }
   expect(errors).toEqual([]);
@@ -65,6 +76,30 @@ test('each project opens its full story, with the proof, and closes again', asyn
   const d = page.getByRole('dialog', { name: 'LipNet' }); await expect(d).toBeVisible();
   await expect(d.getByLabel('The proof').getByText('1,001', { exact: true })).toBeVisible(); await expect(d.getByRole('button', { name: 'Close' })).toBeFocused();
   await page.keyboard.press('Escape'); await expect(d).toBeHidden();
+});
+
+test('a project with no set of its own still has its story, and the stories lead on to each other', async ({ page }) => {
+  await page.goto('/brief');
+  const link = page.getByRole('button', { name: 'Sentiment Analysis' }); await link.scrollIntoViewIfNeeded(); await link.click();
+  await expect(page.getByRole('dialog', { name: 'Sentiment Analysis' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Other projects' }).getByRole('button', { name: /Next/ }).click();
+  await expect(page.getByRole('dialog', { name: 'MedLink' })).toBeVisible(); await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
+});
+
+test('every word in the toolkit opens the whole toolkit, with that word picked out and the certificates', async ({ page }) => {
+  await page.goto('/brief');
+  const word = page.locator('.fuel').getByRole('button', { name: 'Postgres', exact: true }); await word.scrollIntoViewIfNeeded(); await word.click();
+  const d = page.getByRole('dialog', { name: 'The toolkit' }); await expect(d).toBeVisible();
+  await expect(d.locator('.on')).toHaveText(['PostgreSQL']); await expect(d.getByRole('region', { name: 'Certificates' }).getByRole('link')).toHaveCount(13);
+  await page.keyboard.press('Escape'); await expect(d).toBeHidden(); await expect(word).toBeFocused();
+});
+
+test('the last scene lists the latest writing and the contact form', async ({ page }) => {
+  await page.goto('/brief');
+  const writing = page.locator('#writing'); await writing.scrollIntoViewIfNeeded();
+  await expect(writing.getByRole('link', { name: 'All posts' })).toHaveAttribute('href', '/blogs');
+  for (const a of await writing.locator('.posts a').all()) await expect(a).toHaveAttribute('href', /^\/blogs\/[\w-]+$/);
+  await expect(page.locator('#contact').getByRole('link', { name: 'Contact form' })).toHaveAttribute('href', '/contact');
 });
 
 test('the arcade machine can be played', async ({ page }) => {

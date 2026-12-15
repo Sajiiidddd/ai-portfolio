@@ -7,6 +7,14 @@ const beep = (f0: number, f1: number, len: number, type: OscillatorType = 'squar
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len + 0.02);
 };
 const noise = () => { const b = ac!.createBuffer(1, ac!.sampleRate * 2, ac!.sampleRate), d = b.getChannelData(0); let v = 0; for (let i = 0; i < d.length; i++) { v = v * 0.97 + (Math.random() * 2 - 1) * 0.3; d[i] = v; } return b; };
+let hissBuf: AudioBuffer | null = null;
+/** A burst of noise through a band filter: hisses, steam, fans. */
+const hush = (len: number, f: number, vol: number, q = 1.2, delay = 0) => {
+  if (!on || !ac || !out) return; if (!hissBuf) { hissBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = hissBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t = ac.currentTime + delay, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = hissBuf; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.08, len / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(b).connect(g).connect(out); s.start(t); s.stop(t + len + 0.05);
+};
+let thump: ReturnType<typeof setInterval> | undefined;
 
 /* The ship's radio: a slow four-chord loop with a melody that is never quite the same twice. */
 const CHORDS = [[45, 60, 64, 67, 71], [41, 57, 60, 64, 67], [48, 60, 64, 67, 74], [43, 59, 62, 66, 69]], hz = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
@@ -29,7 +37,7 @@ const play = () => {
 export const sound = {
   set(v: boolean) {
     on = v; if (v && !ac) { ac = new AudioContext(); out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination); }
-    if (v) { void ac!.resume(); this.ding(); play(); } else { clearInterval(clock); if (rumble) rumble.g.gain.value = 0; }
+    if (v) { void ac!.resume(); this.ding(); play(); } else { clearInterval(clock); clearInterval(thump); thump = undefined; if (rumble) rumble.g.gain.value = 0; }
   },
   step(n: number) { beep(n % 2 ? 150 : 120, 70, 0.05, 'triangle', 0.16); },
   ding() { beep(880, 880, 0.18, 'sine', 0.12); beep(1318, 1318, 0.3, 'sine', 0.1, 0.1); },
@@ -41,6 +49,19 @@ export const sound = {
   count() { beep(440, 440, 0.16, 'square', 0.09); },
   zap() { beep(900, 180, 0.1, 'square', 0.03); },
   purr() { for (let i = 0; i < 9; i++) beep(58, 46, 0.07, 'sawtooth', 0.05, i * 0.085); },
+  meow() { beep(620, 880, 0.12, 'sawtooth', 0.03); beep(880, 520, 0.22, 'sawtooth', 0.03, 0.11); },
+  hiss() { hush(0.5, 4200, 0.16, 0.8); },
+  /** The crew, cross: a low grumble. */
+  grumble() { for (let i = 0; i < 4; i++) beep(150 - i * 12, 110 - i * 10, 0.09, 'square', 0.05, i * 0.1); },
+  /** A single-cylinder engine: one slow thump after another, faster when it moves. 0 turns it off. */
+  bike(rate: number) {
+    clearInterval(thump); thump = undefined; if (!rate) return; const beat = () => { beep(72, 42, 0.1, 'triangle', 0.26); hush(0.07, 260, 0.05, 2); };
+    beat(); thump = setInterval(beat, 1000 / rate);
+  },
+  steam() { hush(1.3, 2400, 0.07, 0.7); },
+  pour() { for (let i = 0; i < 8; i++) { const f = 260 + Math.random() * 180; beep(f, f * 0.7, 0.06, 'sine', 0.05, 0.4 + i * 0.13); } },
+  boot() { beep(180, 900, 0.45, 'square', 0.035); beep(1200, 1200, 0.08, 'square', 0.04, 0.55); hush(2.2, 700, 0.05, 0.6, 0.3); },
+  whoosh() { hush(0.8, 1300, 0.06, 1.5); beep(500, 900, 0.5, 'sine', 0.03); },
   /** The lights coming on: a relay clacks, then a hum climbs. */
   power() { beep(90, 60, 0.05, 'square', 0.1); beep(130, 70, 0.05, 'square', 0.08, 0.14); beep(70, 180, 0.5, 'sawtooth', 0.025, 0.2); },
   /** The engines: 0 is off, 1 is full thrust. */

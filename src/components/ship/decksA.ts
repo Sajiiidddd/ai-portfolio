@@ -13,7 +13,7 @@ export class Archive extends Scene {
   private crew = { faiss: blip('Faiss', 30, 172), query: blip('Query', 46, 172), rooty: blip('Rooty', 62, 172) };
   private sonnet = blip('Sonnet', 190, 172);
   static LADDER = [40, 120, 200];
-  constructor() { super(180); this.ambient = '#9288b6'; this.blips = [this.sonnet, this.crew.rooty, this.crew.query, this.crew.faiss]; this.run(this.idle()); }
+  constructor() { super(180); this.ambient = '#9288b6'; this.nap = { x: 13, z: 20 }; this.blips = [this.sonnet, this.crew.rooty, this.crew.query, this.crew.faiss]; this.run(this.idle()); }
   paint(c: Ctx) {
     wall(c, 240, 180, '#5a2d2a', '#3b1b1d', '#743b34', 78);
     const q = rng(11), cols = ['#b8492f', '#d98a2b', '#3f7f73', '#2f5d8a', '#e2c98f', '#7a3550', '#8aa14a', '#c9683b'];

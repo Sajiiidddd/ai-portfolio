@@ -63,24 +63,32 @@ export const text = (c: Ctx, s: string, x: number, y: number, col: string) => {
 export const sign = (c: Ctx, s: string, x: number, y: number, bg: string, fg: string) => { r(c, x, y, tw(s) + 6, 9, bg); text(c, s, x + 3, y + 2, fg); };
 
 /* ---------- the crew ---------- */
-export type Mood = 'ok' | 'happy' | 'sleep' | 'wow' | 'effort' | 'dizzy';
+export type Mood = 'ok' | 'happy' | 'sleep' | 'wow' | 'effort' | 'dizzy' | 'angry';
 export type Pose = 'down' | 'carry' | 'reach' | 'cheer' | 'type';
 export type Hat = 'hard' | 'race' | 'wizard' | 'phones' | 'beret' | 'cap' | 'band';
 export interface Blip {
   name: string; acc: string; x: number; y: number; dir: 1 | -1; step: number; moving: boolean; climbing: boolean;
   pose: Pose; mood: Mood; hat?: Hat; load: string[]; hop: number; held: boolean; fall: number | null; dizzy: number; blink: number; off: boolean; seat: number; hi: number; float: number;
+  /** Seconds left of being cross with the visitor, and the placard held up meanwhile. */
+  mad: number; sign: string;
 }
 export const CREW = {
   Pyo: K.blue, Torch: K.orange, Tensor: K.teal, Faiss: '#5db4ff', Query: K.yellow, Rooty: K.green, Sonnet: '#e8825a', Docky: '#b7c0c4', Nimbus: '#a9b8ff',
   Emcee: '#f0997b', Hugo: K.pink, Visio: '#f5a623', Kube: '#ffe08a', Snooze: K.lilac, Grub: '#b6f09c', Sudo: K.lilac,
-  Relay: '#8fd3c7', Turbo: '#ffffff', Echo: '#9fd0ff', Bit: '#ffb3a0', Moss: '#a8c96a', Dot: '#ffd98a',
+  Relay: '#8fd3c7', Turbo: '#ffffff', Echo: '#9fd0ff', Bit: '#ffb3a0', Moss: '#a8c96a', Dot: '#ffd98a', Brew: '#d9925a', Rev: '#ff6a4a', Volt: '#9df06a',
 } as const;
 export const blip = (name: keyof typeof CREW, x: number, y: number, o: Partial<Blip> = {}): Blip => ({
-  name, acc: CREW[name], x, y, dir: 1, step: 0, moving: false, climbing: false, pose: 'down', mood: 'ok', load: [], hop: 0, held: false, fall: null, dizzy: 0, blink: Math.random() * 4, off: false, seat: 0, hi: 0, float: 0, ...o,
+  name, acc: CREW[name], x, y, dir: 1, step: 0, moving: false, climbing: false, pose: 'down', mood: 'ok', load: [], hop: 0, held: false, fall: null, dizzy: 0, blink: Math.random() * 4, off: false, seat: 0, hi: 0, float: 0, mad: 0, sign: '', ...o,
 });
 
+/** The little red mark of a temper, drawn above a head. */
+const VEIN = [[1, 0], [3, 0], [0, 1], [1, 1], [3, 1], [4, 1], [0, 3], [1, 3], [3, 3], [4, 3], [1, 4], [3, 4]];
+export const vein = (c: Ctx, x: number, y: number) => { VEIN.forEach(([a, b]) => r(c, x + a + 1, y + b + 1, 1, 1, K.ink)); VEIN.forEach(([a, b]) => r(c, x + a, y + b, 1, 1, '#ff4a3a')); };
+/** A placard on a stick, for protests. */
+export const placard = (c: Ctx, s: string, x: number, y: number, stick: number) => { const w = tw(s) + 6; r(c, x, y + 8, 1, stick, '#8a5a2b'); r(c, x - Math.floor(w / 2) - 1, y - 1, w + 2, 11, K.ink); r(c, x - Math.floor(w / 2), y, w, 9, K.cream); text(c, s, x - Math.floor(w / 2) + 3, y + 2, K.redD); };
+
 export function drawBlip(c: Ctx, b: Blip, t: number, look: { x: number; y: number } | null) {
-  const x = Math.round(b.x), adrift = b.float > 0.25, air = b.held || b.fall !== null;
+  const air = b.held || b.fall !== null, mad = b.mad > 0 && !air && b.dizzy <= 0 && !b.off, x = Math.round(b.x) + (mad && Math.floor(t * 15) % 2 ? 1 : 0), adrift = b.float > 0.25;
   const bob = b.moving ? (Math.floor(b.step * 7) % 2) : (b.mood === 'sleep' ? Math.round(Math.sin(t * 1.6) * 0.6 + 0.4) : 0);
   const y = Math.round(b.y - b.hop - (b.seat ? 0 : b.float * (11 + Math.sin(t * 1.1 + b.blink * 4) * 6))), by = y - 15 + bob + b.seat, D = b.dir > 0;
   const fx = D ? x - 4 : x - 6, body = b.off ? '#b9b4a3' : '#ebe5d3', shade = b.off ? '#827d6f' : '#aca58f', limb = b.off ? '#8d8878' : '#c9c2ad';
@@ -97,13 +105,14 @@ export function drawBlip(c: Ctx, b: Blip, t: number, look: { x: number; y: numbe
   // box body: front, side, top
   r(c, D ? x - 6 : x + 5 - 1, by, 2, 11, shade); r(c, fx, by, 10, 11, body); r(c, x - 6, by - 1, 12, 1, '#fffbea');
   r(c, fx + 1, by + 1, 8, 1, b.acc);
-  r(c, fx + 1, by + 3, 8, 5, '#141922'); r(c, fx + 1, by + 9, 3, 1, b.acc); r(c, fx + 7, by + 9, 2, 1, shade);
+  r(c, fx + 1, by + 3, 8, 5, mad ? '#3d0f10' : '#141922'); r(c, fx + 1, by + 9, 3, 1, b.acc); r(c, fx + 7, by + 9, 2, 1, shade);
   // eyes
   let ex = D ? 0.6 : -0.6, ey = 0;
   if (look && !b.moving) { const dx = look.x - b.x, dy = look.y - (b.y - 9), d = Math.hypot(dx, dy) || 1; ex = (dx / d) * 1.3; ey = (dy / d) * 1.2; }
   const e1 = fx + 2 + Math.round(ex), e2 = e1 + 4, yy = by + 4 + Math.round(ey), W = '#f4fbff';
-  const mood = b.off ? 'sleep' : b.dizzy > 0 ? 'dizzy' : air ? 'wow' : b.mood;
-  if (mood === 'sleep' || (mood === 'ok' && (t + b.blink) % 3.7 < 0.12)) { r(c, e1, by + 6, 2, 1, W); r(c, e2 - 0, by + 6, 2, 1, W); }
+  const mood = b.off ? 'sleep' : b.dizzy > 0 ? 'dizzy' : air ? 'wow' : mad ? 'angry' : b.mood;
+  if (mood === 'angry') { const E = '#ff7a5c'; for (const [a, k] of [[2, 4], [3, 5], [7, 4], [6, 5]]) r(c, fx + a, by + k, 1, 1, E); r(c, fx + 2, by + 6, 2, 1, E); r(c, fx + 6, by + 6, 2, 1, E); }
+  else if (mood === 'sleep' || (mood === 'ok' && (t + b.blink) % 3.7 < 0.12)) { r(c, e1, by + 6, 2, 1, W); r(c, e2 - 0, by + 6, 2, 1, W); }
   else if (mood === 'happy') { [e1, e2].forEach((e) => { r(c, e - 1, by + 6, 1, 1, W); r(c, e, by + 5, 1, 1, W); r(c, e + 1, by + 6, 1, 1, W); }); }
   else if (mood === 'wow') { r(c, e1, by + 4, 2, 3, W); r(c, e2, by + 4, 2, 3, W); }
   else if (mood === 'effort') { r(c, e1 - 1, by + 4, 1, 1, W); r(c, e1, by + 5, 2, 1, W); r(c, e2 + 2, by + 4, 1, 1, W); r(c, e2, by + 5, 2, 1, W); }
@@ -113,6 +122,7 @@ export function drawBlip(c: Ctx, b: Blip, t: number, look: { x: number; y: numbe
   const swing = b.moving ? (Math.floor(b.step * 7) % 2 ? 1 : -1) : 0;
   const arm = (ax: number, ay: number, w: number, h: number) => { r(c, ax - 1, ay - 1, w + 2, h + 2, K.ink); r(c, ax, ay, w, h, limb); };
   if (b.load.length || b.pose === 'carry' || (air && b.held)) { arm(x - 9, by - 2, 2, 8); arm(x + 7, by - 2, 2, 8); }
+  else if (mad) { const k = Math.floor(t * 9) % 2, q = b.sign ? 0 : k; arm(x - 9, by - 2 + k, 2, 7); arm(x + 7, by - 2 + q, 2, 7); arm(x - 10, by - 5 + k, 4, 3); arm(x + 6, by - 5 + q, 4, 3); }
   else if (b.pose === 'cheer') { const k = Math.floor(t * 8) % 2; arm(x - 9, by - 3 + k, 2, 8); arm(x + 7, by - 2 - k, 2, 8); }
   else if (b.pose === 'reach') arm(D ? x + 6 : x - 9, by + 4, 4, 2);
   else if (b.pose === 'type') { const k = Math.floor(t * 12) % 2; arm(D ? x + 6 : x - 9, by + 6 + k, 4, 2); }
@@ -127,7 +137,8 @@ export function drawBlip(c: Ctx, b: Blip, t: number, look: { x: number; y: numbe
   if (b.hat === 'wizard') { for (let i = 0; i < 11; i++) r(c, x - Math.ceil(i * 0.62) - (i < 4 ? 1 - Math.round(i / 3) : 0), by - 13 + i, Math.ceil(i * 1.24) + 1, 1, i === 8 ? K.amber : '#6a4fb3'); r(c, x - 9, by - 2, 18, 1, '#4d3890'); r(c, x - 1, by - 6, 2, 2, K.amber); }
   // load, carried overhead
   b.load.forEach((col, i) => { const ly = by - 6 - i * 4 - (b.hat ? 3 : 0); r(c, x - 7, ly, 14, 5, K.ink); r(c, x - 6, ly + 1, 12, 3, col); r(c, x - 4, ly + 1, 1, 3, 'rgba(255,255,255,.55)'); });
-  if (b.hi > 0) { const hy = by - 15 - (b.hat ? 4 : 0) - Math.round((1.1 - b.hi) * 4); r(c, x - 6, hy - 1, 13, 10, K.ink); r(c, x - 5, hy, 11, 8, '#fff'); r(c, x - 1, hy + 8, 3, 2, '#fff'); text(c, 'HI', x - 3, hy + 2, K.ink); }
+  if (mad) { const top = by - (b.hat === 'wizard' ? 14 : b.hat ? 4 : 0); if (b.sign) placard(c, b.sign, x + 8, top - 24, 17); else vein(c, x + 3, top - 9); }
+  if (b.hi > 0 && !mad) { const hy = by - 15 - (b.hat ? 4 : 0) - Math.round((1.1 - b.hi) * 4); r(c, x - 6, hy - 1, 13, 10, K.ink); r(c, x - 5, hy, 11, 8, '#fff'); r(c, x - 1, hy + 8, 3, 2, '#fff'); text(c, 'HI', x - 3, hy + 2, K.ink); }
   if (mood === 'sleep' && !b.off) zzz(c, x + 6, by - 4, t + b.blink);
   if (b.off) zzz(c, x + 6, by - 4, t + b.blink);
 }
@@ -153,20 +164,44 @@ const LEG = [
   ['..nnnnnnN...', '..nnnnnN....', '...nnnnN....', '...nnnN.....', '...nn.NN....', '..www..w....'],
 ];
 const SKIN: Record<string, string> = { h: '#1a1210', H: '#4a352b', s: '#cf9367', d: '#a66c47', k: '#14100e', b: '#2b1d17', m: '#b5714c', g: '#5d7d46', D: '#425c34', G: '#f2e9c9', a: '#ffc04d', Y: '#ffc04d', n: '#2c3a5e', N: '#1d2742', w: '#f2efe6' };
-export const drawSajid = (c: Ctx, x: number, y: number, t: number, wave: boolean, go?: { dir: 1 | -1; step: number; moving: boolean }, drift = false) => {
-  const R = (go?.dir ?? -1) > 0, phase = go?.moving ? Math.floor(go.step * 4) % 4 : -1, leg = drift ? 1 : phase < 0 ? 0 : phase % 2 ? 2 : 1, swing = phase < 0 ? 0 : [2, 0, -2, 0][phase];
-  const shut = t % 4.1 < 0.12, up = wave ? 1 + (Math.floor(t * 6) % 2) : 0, bob = leg === 2 ? 1 : 0;
-  const pic = inked(`s${leg}${swing}${shut}${up}`, 15, 27, (k) => {
-    const map = shut ? { ...SKIN, k: SKIN.d } : SKIN; spr(k, HEAD, 1, 3, map); spr(k, LEG[leg], 1, 21, map); spr(k, BODY, 1, 14, map);
+/** `held`: dangling from the visitor's hand, both arms up and legs kicking. `dazed`: eyes swirled after a fall. */
+export const drawSajid = (c: Ctx, x: number, y: number, t: number, wave: boolean, go?: { dir: 1 | -1; step: number; moving: boolean }, drift = false, held = false, dazed = false) => {
+  const R = (go?.dir ?? -1) > 0, phase = go?.moving ? Math.floor(go.step * 4) % 4 : -1, leg = held ? 1 + (Math.floor(t * 9) % 2) : drift ? 1 : phase < 0 ? 0 : phase % 2 ? 2 : 1, swing = held || phase < 0 ? 0 : [2, 0, -2, 0][phase];
+  const shut = dazed || t % 4.1 < 0.12, up = held ? 2 : wave ? 1 + (Math.floor(t * 6) % 2) : 0, bob = leg === 2 && !held ? 1 : 0;
+  const pic = inked(`s${leg}${swing}${shut}${up}${held ? 'h' : ''}`, 17, 27, (k) => {
+    k.translate(1, 0); const map = shut ? { ...SKIN, k: SKIN.d } : SKIN; spr(k, HEAD, 1, 3, map); spr(k, LEG[leg], 1, 21, map); spr(k, BODY, 1, 14, map);
     if (up) { r(k, 10, 9, 2, 7, SKIN.D); r(k, 10 + up, 5, 2, 4, SKIN.s); r(k, 10 + up, 4, 3, 2, SKIN.s); }
-    else for (let j = 0; j < 7; j++) r(k, 7 + Math.round((swing * j) / 6), 15 + j, 2, 1, j > 5 ? SKIN.s : j ? SKIN.D : SKIN.g);
+    if (held) { r(k, 1, 12, 2, 3, SKIN.D); r(k, 0, 10, 2, 3, SKIN.D); r(k, -1, 7, 2, 3, SKIN.s); r(k, -1, 6, 3, 2, SKIN.s); }
+    else if (!up) for (let j = 0; j < 7; j++) r(k, 7 + Math.round((swing * j) / 6), 15 + j, 2, 1, j > 5 ? SKIN.s : j ? SKIN.D : SKIN.g);
   });
-  c.save(); c.translate(Math.round(x), Math.round(y) - 28 - bob); if (R) c.scale(-1, 1); c.drawImage(pic, -7, 0); c.restore();
+  c.save(); c.translate(Math.round(x), Math.round(y) - 28 - bob); if (R) c.scale(-1, 1); c.drawImage(pic, -8, 0); c.restore();
+  if (dazed) stars(c, x, y - 31, t);
+};
+/** Three little stars going round a head. */
+export const stars = (c: Ctx, x: number, y: number, t: number) => { for (let i = 0; i < 3; i++) { const a = t * 7 + i * 2.094, X = Math.round(x + Math.cos(a) * 7), Y = Math.round(y + Math.sin(a) * 2); r(c, X - 1, Y, 3, 1, K.yellow); r(c, X, Y - 1, 1, 3, K.yellow); r(c, X, Y, 1, 1, '#fffbe8'); } };
+/** A mug of coffee in his hand, steaming. */
+export const mug = (c: Ctx, x: number, y: number, t: number, dir: 1 | -1) => { const X = Math.round(x + (dir > 0 ? -1 : -2)), Y = Math.round(y); r(c, X - 1, Y - 1, 6, 6, K.ink); r(c, X, Y, 4, 4, K.cream); r(c, X, Y, 4, 1, '#6b3a1f'); r(c, dir > 0 ? X - 2 : X + 4, Y + 1, 2, 2, K.ink); for (let i = 0; i < 2; i++) { const p = (t * 0.9 + i * 0.5) % 1; r(c, X + 1 + i + Math.round(Math.sin(p * 9 + i) * 1), Y - 3 - p * 7, 1, 2, p > 0.6 ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.7)'); } };
+
+/** Sajid on the bike, in an open-face helmet: seated, arms out to the bars. `x` is the seat, `y` the top of it. */
+const HELMET = ['..tttttttt...', '.tTTtttttttt.', 'tTtttttttttt.', 'tttttttttttt.', 'bbbb.........'];
+export const drawRider = (c: Ctx, x: number, y: number, t: number, dir: 1 | -1) => {
+  const shut = t % 4.1 < 0.12, pic = inked(`ride${shut}`, 17, 26, (k) => {
+    k.translate(2, 0); const map = shut ? { ...SKIN, k: SKIN.d } : SKIN; spr(k, HEAD, 0, 1, map); spr(k, HELMET, -1, 0, { t: '#efe6d0', T: '#fffbea', b: '#2a1d17' }); r(k, 4, 0, 2, 4, K.red); spr(k, BODY, 1, 12, map);
+    r(k, 1, 13, 2, 2, SKIN.D); r(k, -1, 14, 3, 2, SKIN.D); r(k, -2, 15, 2, 2, SKIN.s); // the arm, out to the bars
+    r(k, 0, 19, 9, 3, SKIN.n); r(k, 0, 19, 9, 1, '#3d4d7a'); r(k, -1, 19, 3, 6, SKIN.n); r(k, 1, 21, 1, 4, SKIN.N); r(k, -2, 24, 4, 2, SKIN.w);
+  });
+  c.save(); c.translate(Math.round(x), Math.round(y) - 20); if (dir > 0) c.scale(-1, 1); c.drawImage(pic, -6, 0); c.restore();
 };
 
 /* ---------- Cache, the ship's cat ---------- */
-export type CatPose = 'sit' | 'walk' | 'sleep' | 'air';
+export type CatPose = 'sit' | 'walk' | 'sleep' | 'air' | 'hiss' | 'belly' | 'grab' | 'hang' | 'crouch';
 const CAT: Record<string, string[]> = {
+  hiss0: ['.............SS.', '............SoS.', '.....oooo...oSo.', '....oSoSoo..oo..', '...oooooooooo...', '.o.oooooooooo...', 'ooooo.....ooo...', 'kokoo.....oo....', 'owpo......oo....', '.oo.......oo....', '.oo.......oo....', '.ww.......ww....'],
+  hiss1: ['............S.S.', '............SoS.', '.....oooo...oSo.', '....oSoSoo..oo..', '...oooooooooo...', '.o.oooooooooo...', 'ooooo.....ooo...', 'kokoo.....oo....', 'owpo......oo....', '.oo.......oo....', '.oo.......oo....', '.ww.......ww....'],
+  belly0: ['..w.w...w.w...', '..o.o...o.o...', 'oooowwwwwwooo.', 'okkowwwwwwoooS', 'owwoooooooooSo', '.ooooooooooo..'],
+  belly1: ['.w.w.....w.w..', '.o.o.....o.o..', 'oooowwwwwwooo.', 'okkowwwwwwoooS', 'owwoooooooooSo', '.ooooooooooo..'],
+  hang0: ['.o..o..', '.oooo..', 'okoko..', 'owwoo..', '.ooo...', '.oSoo..', '.ooSo..', '.oSoo..', '.ooSo..', '.oooo..', '.w.ow..', '.w..w..', '....o..', '....o..', '....S..'],
+  hang1: ['.o..o..', '.oooo..', 'okoko..', 'owwoo..', '.ooo...', '.oSoo..', '.ooSo..', '.oSoo..', '.ooSo..', '.oooo..', '.w..w..', 'w...w..', '...o...', '...o...', '...S...'],
   sit0: ['.o..o.......', '.oooo.......', 'okokoo......', 'owwooo......', '.ooooo......', '..oooSoo..S.', '..wooSoSo..o', '..wooooSo..o', '..wo.wooooo.', '..ww.wwooo..'],
   sit1: ['.o..o.......', '.oooo.......', 'okokoo......', 'owwooo......', '.ooooo......', '..oooSoo....', '..wooSoSo.S.', '..wooooSo.o.', '..wo.woooooo', '..ww.wwooo..'],
   walk0: ['.o..o........S', '.oooo.......o.', 'okokoo......o.', 'owwooooSoSooo.', '..oooooSoSooo.', '..wwoooooooo..', '..oo.o...oo.o.', '.ww...w.ww..w.'],
@@ -175,9 +210,11 @@ const CAT: Record<string, string[]> = {
   sleep1: ['..............', '.o.oooSoSoo...', 'ooooooSoSoSoo.', 'oKoKooooooooo.', 'owwooooowwwwoS'],
 };
 export const drawCat = (c: Ctx, x: number, y: number, t: number, pose: CatPose, dir: 1 | -1, love = 0) => {
-  const key = pose === 'sleep' ? `sleep${Math.floor(t * 0.8) % 2}` : pose === 'sit' ? `sit${Math.floor(t * 0.7) % 2}` : `walk${pose === 'air' ? Math.floor(t * 1.5) % 2 : Math.floor(t * 9) % 2}`, rows = CAT[key], shut = t % 5.3 < 0.14;
-  const pic = inked(`c${key}${shut}`, 14, rows.length, (k) => spr(k, rows, 0, 0, { o: '#f2a04e', S: '#c46a28', w: '#fff3dc', k: shut ? '#c46a28' : '#1c1512', K: '#8a4518' }));
-  c.save(); c.translate(Math.round(x), Math.round(y) - rows.length - 1); if (dir > 0) c.scale(-1, 1); c.drawImage(pic, -8, 0); c.restore();
+  const f = (n: number) => Math.floor(t * n) % 2, key = pose === 'sleep' ? `sleep${f(0.8)}` : pose === 'sit' ? `sit${f(0.7)}` : pose === 'hiss' ? `hiss${f(6)}` : pose === 'belly' ? `belly${f(1.4)}` : pose === 'grab' ? `belly${f(12)}` : pose === 'hang' ? `hang${f(5)}` : `walk${pose === 'air' ? f(1.5) : pose === 'crouch' ? 1 : f(9)}`;
+  const rows = CAT[key], shut = pose !== 'hiss' && t % 5.3 < 0.14, w = rows[0].length, low = pose === 'crouch' ? 1 : 0, wig = pose === 'crouch' ? f(14) : 0;
+  const pic = inked(`c${key}${shut}`, w, rows.length, (k) => spr(k, rows, 0, 0, { o: '#f2a04e', S: '#c46a28', w: '#fff3dc', k: shut ? '#c46a28' : '#1c1512', K: '#8a4518', p: '#ff8aa0' }));
+  c.save(); c.translate(Math.round(x) + wig, Math.round(y) - rows.length - 1 + low); if (dir > 0) c.scale(-1, 1); c.drawImage(pic, pose === 'hang' ? -4 : -8, 0); c.restore();
+  if (pose === 'hiss' && f(3)) text(c, 'HSS', x + (dir > 0 ? 6 : -18), y - 19, '#ffd6c8');
   for (let i = 0; i < 3 && love > 0; i++) { const p = (1.6 - love) * 0.8 - i * 0.22; if (p > 0 && p < 1) spr(c, ['r.r', 'rrr', '.r.'], x - 5 + i * 5 + Math.sin(p * 6 + i) * 2, y - 14 - p * 12, { r: K.red }); }
   if (pose === 'sleep') zzz(c, x + dir * 6, y - 9, t);
 };
@@ -186,7 +223,7 @@ export const drawCat = (c: Ctx, x: number, y: number, t: number, pose: CatPose, 
 export type Co = Generator<void, void, number>;
 export function* wait(s: number): Co { let t = 0; while (t < s) t += yield; }
 export function* walk(b: Blip, x: number, v = 52): Co {
-  while (Math.abs(b.x - x) > 0.5) { const dt: number = yield; if (b.held || b.fall !== null || b.dizzy > 0) { b.moving = false; continue; } const d = x - b.x; b.dir = d > 0 ? 1 : -1; b.moving = true; b.step += dt * (v / 52); b.x += Math.sign(d) * Math.min(Math.abs(d), v * dt); }
+  while (Math.abs(b.x - x) > 0.5) { const dt: number = yield; if (b.held || b.fall !== null || b.dizzy > 0 || b.mad > 0) { b.moving = false; continue; } const d = x - b.x; b.dir = d > 0 ? 1 : -1; b.moving = true; b.step += dt * (v / 52); b.x += Math.sign(d) * Math.min(Math.abs(d), v * dt); }
   b.moving = false;
 }
 export function* climb(b: Blip, y: number, v = 46): Co {

@@ -10,6 +10,7 @@ import { CALLS, EARLIER, EMAIL, F1_LIVE, FUEL, GH, INSTALL, JOBS, LINKEDIN, MOOD
 import Chat from './Chat';
 import { Deck, phoneScale, useSteering } from './Deck';
 import { Cinema } from './cinema';
+import { Den } from './den';
 import { OPENERS, nextLine } from './lines';
 import { Outside } from './outside';
 import { K, r } from './px';
@@ -18,7 +19,7 @@ import { type Spot, stage } from './stage';
 
 export interface Post { slug: string; title: string; description: string | null; meta: string }
 const Out = ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => <a href={href} target="_blank" rel="noopener" className={className}>{children}</a>;
-const DECKS: [string, string][] = [['top', 'Bridge'], ['zenius', 'Zenius'], ['samiksha', 'SAMIKSHA'], ['zendesk', 'Zendesk for Claude'], ['f1', 'F1 Strategy OS'], ['fun', 'Studio and arcade'], ['earlier', 'Earlier work'], ['experience', 'Where I’ve worked'], ['writing', 'Writing'], ['engine', 'Engine room']];
+const DECKS: [string, string][] = [['top', 'Bridge'], ['zenius', 'Zenius'], ['samiksha', 'SAMIKSHA'], ['zendesk', 'Zendesk for Claude'], ['f1', 'F1 Strategy OS'], ['fun', 'Studio and arcade'], ['earlier', 'Earlier work'], ['experience', 'Where I’ve worked'], ['offduty', 'Off duty'], ['writing', 'Writing'], ['engine', 'Engine room']];
 type Open = (v: ReactNode, label: string) => void;
 
 /** One deck: the room fills the screen, and the words hang on its wall. */
@@ -137,19 +138,38 @@ function Crew({ on }: { on: boolean }) {
   );
 }
 
+/** What Sajid does when he isn't building. Each button walks him to the thing and has him do it. */
+type Toy = 'trip' | 'ride' | 'coffee' | 'laser' | 'boot';
+const TOYS: { k: Toy; label: string; x: number; y: number; name: string }[] = [
+  { k: 'trip', label: 'PLAN A TRIP', x: 22, y: 16, name: 'Plan a trip' }, { k: 'ride', label: 'TAKE THE BIKE OUT', x: 74, y: 114, name: 'Take the bike out' }, { k: 'coffee', label: 'MAKE COFFEE', x: 125, y: 90, name: 'Make a coffee' },
+  { k: 'laser', label: 'LASER POINTER', x: 164, y: 80, name: 'Laser pointer for the cat' }, { k: 'boot', label: 'BOOT THE RIG', x: 212, y: 84, name: 'Boot the rig' },
+];
+function OffDuty({ ready, on }: { ready: boolean; on: boolean }) {
+  const scene = useRef<Den | null>(null), [note, setNote] = useState(''), act = (k: Toy) => scene.current?.[k]();
+  return (
+    <Room id="offduty" h={156} on={on} board="peg" deck={<Deck id="offduty" n={9} make={() => new Den()} h={156} stand={212} label="The off-duty deck: a world map and a suitcase, Sajid’s Royal Enfield Classic 350 under a pegboard of tools, a coffee bar, a cat tree beside the box a graphics card came in, and a gaming rig. Three robots look after it." spots={TOYS.map((t) => ({ x: t.x, y: t.y, label: t.label, run: () => act(t.k) }))}
+      use={(s) => { scene.current = s; s.onNote = setNote; s.onRide = (o, x) => stage.away(o, x, 'offduty'); s.onCoffee = () => stage.coffee(); s.onLaser = () => stage.laser(); s.onSay = (who, w) => stage.sayOn('offduty', who, w); }} />}>
+      <h2>Off duty</h2>
+      <p>When I’m not shipping AI, I’m out on my Royal Enfield Classic 350, planning the next trip, gaming, making coffee, hanging out with cats, or opening up hardware to see how it works.</p>
+      <div className="acts toys">{TOYS.map((t) => <button key={t.k} type="button" className="btn line" disabled={!ready} onClick={() => { if (!stage.reach('offduty', t.x)) act(t.k); }}>{t.name}</button>)}</div>
+      <div className="answer" aria-live="polite"><p>{note || 'Everything down here works. Try it.'}</p></div>
+    </Room>
+  );
+}
+
 /** A small drawing of the ship at the edge of the screen. Its windows light up as you visit, and each one takes you there. */
 function Map({ awake, here, show }: { awake: Set<string>; here: string; show: boolean }) {
   const cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const c = cv.current!.getContext('2d')!; c.clearRect(0, 0, 24, 170);
+    const c = cv.current!.getContext('2d')!; c.clearRect(0, 0, 24, 180);
     for (let y = 4; y < 24; y++) { const h = Math.round(10 * (1 - Math.pow(1 - (y - 4) / 20, 1.9))); r(c, 12 - h - 1, y, h * 2 + 2, 1, K.ink); if (h > 0) { r(c, 12 - h, y, h * 2, 1, K.red); r(c, 12 - h, y, Math.max(1, h * 0.5), 1, '#ff8a70'); r(c, 12 + h * 0.5, y, h * 0.5, 1, K.redD); } } r(c, 11, 0, 2, 5, K.ink);
-    r(c, 1, 24, 22, 130, K.ink); r(c, 2, 24, 20, 129, K.bone); r(c, 2, 24, 3, 129, '#fffaf0'); r(c, 18, 24, 4, 129, K.boneD); r(c, 2, 24, 20, 1, K.ink);
-    for (let y = 136; y < 162; y++) { const w = Math.round(((y - 136) / 26) * 2); r(c, 0, y, 3 - w + 1, 1, y > 158 ? K.ink : K.red); r(c, 20 + w, y, 4 - w, 1, y > 158 ? K.ink : K.redD); }
-    for (const x of [4, 13]) { r(c, x, 154, 7, 6, K.ink); r(c, x + 1, 154, 5, 5, K.steel); }
+    r(c, 1, 24, 22, 142, K.ink); r(c, 2, 24, 20, 141, K.bone); r(c, 2, 24, 3, 141, '#fffaf0'); r(c, 18, 24, 4, 141, K.boneD); r(c, 2, 24, 20, 1, K.ink);
+    for (let y = 148; y < 174; y++) { const w = Math.round(((y - 148) / 26) * 2); r(c, 0, y, 3 - w + 1, 1, y > 170 ? K.ink : K.red); r(c, 20 + w, y, 4 - w, 1, y > 170 ? K.ink : K.redD); }
+    for (const x of [4, 13]) { r(c, x, 166, 7, 6, K.ink); r(c, x + 1, 166, 5, 5, K.steel); }
   }, []);
   return (
     <nav className={`map${show ? ' in' : ''}`} aria-label="Decks" inert={!show}>
-      <canvas ref={cv} width={24} height={164} aria-hidden="true" />
+      <canvas ref={cv} width={24} height={176} aria-hidden="true" />
       <ol>{DECKS.map(([id, name]) => <li key={id}><a href={id === 'top' ? '#inside' : `#${id}`} className={`${awake.has(id) ? 'on' : ''}${here === id ? ' here' : ''}`} aria-current={here === id ? 'true' : undefined} onClick={(e) => { if (stage.go(id)) e.preventDefault(); }}><span>{name}</span></a></li>)}</ol>
       <p>{awake.size}/{DECKS.length}<span className="sr"> decks awake</span></p>
     </nav>
@@ -175,7 +195,7 @@ export default function Ship({ posts }: { posts: Post[] }) {
       day.size(outCv.current!.width, outCv.current!.height); night.size(endCv.current!.width, endCv.current!.height);
       const top = inside.current!.getBoundingClientRect().top + scrollY; stage.liftMin = top; stage.liftMax = top + el.scrollHeight; dispatchEvent(new Event('ship:fit'));
     };
-    stage.opener = (id) => OPENERS[id]; stage.onTalk = (b, id) => nextLine(id, b.name); stage.bubble = bubble.current; stage.voice = voice.current;
+    stage.opener = (id) => OPENERS[id]; stage.onTalk = (b, id) => nextLine(id, b.name, stage.launched); stage.bubble = bubble.current; stage.voice = voice.current;
     stage.onWake = (id) => { day.awake.add(id); night.awake.add(id); setAwake((a) => new Set(a).add(id)); }; stage.onHere = setHere;
     fit(); const ro = new ResizeObserver(fit); ro.observe(el); addEventListener('resize', fit);
     stage.start(null, still, true); stage.open = still; setCalm(still); setLive(!still); if (still) { DECKS.forEach(([id]) => { day.awake.add(id); night.awake.add(id); }); setAboard(true); }
@@ -202,7 +222,7 @@ export default function Ship({ posts }: { posts: Post[] }) {
     if (engine.current) engine.current.thrown = 1; document.getElementById('contact')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); stage.release();
     later(900, () => { setFly(3); sound.count(); }); later(1900, () => { setFly(2); sound.count(); }); later(2900, () => { setFly(1); sound.count(); });
     later(2300, () => ramp(1600, (p) => { stage.power = p * 0.8; }));
-    later(3900, () => { setFly('up'); ramp(8500, (p) => { stage.flight = p * p * (3 - 2 * p); stage.power = p < 0.8 ? 0.85 + Math.sin(p * Math.PI) * 0.35 : 1.2 * (1 - p) * 4; }, () => { stage.power = 0; setFly('space'); sound.engines(0); }); });
+    later(3900, () => { setFly('up'); ramp(8500, (p) => { stage.flight = p * p * (3 - 2 * p); stage.power = p < 0.8 ? 0.85 + Math.sin(p * Math.PI) * 0.35 : 1.2 * (1 - p) * 4; }, () => { stage.power = 0; stage.launched = true; setFly('space'); sound.engines(0); }); });
   };
   const land = () => { setFly('ground'); if (engine.current) engine.current.thrown = 0; ramp(3400, (p) => { stage.flight = 1 - p * p * (3 - 2 * p); stage.power = 0.7 * Math.sin(p * Math.PI); }, () => { stage.power = 0; sound.engines(0); }); };
   const left = DECKS.length - awake.size;
@@ -216,7 +236,7 @@ export default function Ship({ posts }: { posts: Post[] }) {
             <Room id="top" h={128} on board="hud" deck={<Deck id="top" n={1} make={() => new Bridge()} h={128} label="The bridge. A captain and crew stand at their consoles under a long window." stand={150} spots={[{ x: 70, y: 98, label: 'ASK THE CREW', run: () => setChat(true) }]} use={(s) => { bridge.current = s; }} />}>
               <h2>Welcome aboard</h2>
               <p>Each deck below is something I built, and every machine on it works. The crew are called Blips. Talk to them.</p>
-              <p className="keys"><span className="mouse"><kbd>←</kbd> <kbd>→</kbd> walk me around <kbd>↑</kbd> <kbd>↓</kbd> take the lift <kbd>E</kbd> use things and talk <kbd>Space</kbd> jump</span><span className="mouse">Or just scroll, and click what looks interesting.</span><span className="touch">Scroll to go down. Tap anywhere and I’ll walk there. Tap a Blip to talk.</span></p>
+              <p className="keys"><span className="mouse"><kbd>←</kbd> <kbd>→</kbd> walk me around <kbd>↑</kbd> <kbd>↓</kbd> take the lift <kbd>E</kbd> use things and talk <kbd>Space</kbd> jump</span><span className="mouse">Or just scroll, and click what looks interesting. Drag anyone to pick them up.</span><span className="touch">Scroll to go down. Tap anywhere and I’ll walk there. Tap a Blip to talk, or hold and drag to pick one up.</span></p>
               <div className="acts"><button type="button" className="btn" disabled={!ready} onClick={() => setChat(true)}>Ask the crew about me</button></div>
             </Room>
           </div>
@@ -228,13 +248,13 @@ export default function Ship({ posts }: { posts: Post[] }) {
             {calm && <p className="note">Your system asks for less motion, so the ship is holding still. <button type="button" className="link wake" onClick={() => { stage.wake(); setCalm(false); }}>Bring it to life</button></p>}
           </div>
         </div></div>
-        <Zenius ready={ready} on={awake.has('zenius')} /><Samiksha ready={ready} on={awake.has('samiksha')} /><Zendesk ready={ready} on={awake.has('zendesk')} /><F1 ready={ready} on={awake.has('f1')} open={open} /><Fun ready={ready} on={awake.has('fun')} /><Screening ready={ready} on={awake.has('earlier')} open={open} /><Crew on={awake.has('experience')} />
-        <Room id="writing" h={128} on={awake.has('writing')} board="print" deck={<Deck id="writing" n={9} make={() => new Radio()} h={128} label="The radio room. A robot in headphones types up a message beneath a map with a pin in Pune." spots={[{ x: 134, y: 70, label: 'READ THE LATEST', run: () => { if (posts[0]) window.location.assign(`/blogs/${posts[0].slug}`); } }, { x: 205, y: 70, label: 'ALL POSTS', run: () => window.location.assign('/blogs') }]} />}>
+        <Zenius ready={ready} on={awake.has('zenius')} /><Samiksha ready={ready} on={awake.has('samiksha')} /><Zendesk ready={ready} on={awake.has('zendesk')} /><F1 ready={ready} on={awake.has('f1')} open={open} /><Fun ready={ready} on={awake.has('fun')} /><Screening ready={ready} on={awake.has('earlier')} open={open} /><Crew on={awake.has('experience')} /><OffDuty ready={ready} on={awake.has('offduty')} />
+        <Room id="writing" h={128} on={awake.has('writing')} board="print" deck={<Deck id="writing" n={10} make={() => new Radio()} h={128} label="The radio room. A robot in headphones types up a message beneath a map with a pin in Pune." spots={[{ x: 134, y: 70, label: 'READ THE LATEST', run: () => { if (posts[0]) window.location.assign(`/blogs/${posts[0].slug}`); } }, { x: 205, y: 70, label: 'ALL POSTS', run: () => window.location.assign('/blogs') }]} />}>
           <h2>Writing</h2>
           <ul className="posts">{posts.map((p) => <li key={p.slug}><Link href={`/blogs/${p.slug}`}>{p.title}</Link>{p.description && <p>{p.description}</p>}<em>{p.meta}</em></li>)}</ul>
           <div className="acts"><Link href="/blogs" className="link">All posts</Link></div>
         </Room>
-        <Room id="engine" h={156} on={awake.has('engine')} board="steel" deck={<Deck id="engine" n={10} make={() => new Engine()} h={156} label="The engine room. Two robots feed crates into a furnace while a wizard stands by the launch lever." spots={[{ x: 183, y: 98, label: 'LAUNCH', run: launch }]} use={(s) => { engine.current = s; s.onLever = launch; }} />}>
+        <Room id="engine" h={156} on={awake.has('engine')} board="steel" deck={<Deck id="engine" n={11} make={() => new Engine()} h={156} label="The engine room. Two robots feed crates into a furnace while a wizard stands by the launch lever." spots={[{ x: 183, y: 98, label: 'LAUNCH', run: launch }]} use={(s) => { engine.current = s; s.onLever = launch; }} />}>
           <h2>What she runs on</h2>
           <ul className="fuel">{FUEL.map((f) => <li key={f}>{f}</li>)}</ul>
           <p>{left > 0 ? `${left === 1 ? 'One deck is' : `${left} decks are`} still asleep. She’ll fly anyway.` : 'Every deck is awake. All that’s left is the lever.'}</p>
@@ -247,7 +267,7 @@ export default function Ship({ posts }: { posts: Post[] }) {
             <p className="mail"><a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
             <p><Out href={LINKEDIN}>LinkedIn</Out>, <Out href={GH}>GitHub</Out>, <Out href={RESUME}>résumé</Out>, or <Link href="/contact">the contact form</Link>.</p>
             <div className="acts">{fly === 'space' ? <button type="button" className="btn" onClick={land}>Bring her home</button> : <button type="button" className="btn go" disabled={!ready || fly !== 'ground'} onClick={launch}>Launch the ship</button>}</div>
-            <p className="note">{fly === 'space' ? 'Scroll up. There’s no gravity in there now.' : left > 0 ? `${DECKS.length - left} of her ${DECKS.length} decks are lit.` : 'All ten decks are lit.'}</p>
+            <p className="note">{fly === 'space' ? 'Scroll up. There’s no gravity in there now.' : left > 0 ? `${DECKS.length - left} of her ${DECKS.length} decks are lit.` : `All ${DECKS.length} decks are lit.`}</p>
           </div>
         </section>
       </main>

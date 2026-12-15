@@ -22,7 +22,11 @@ export abstract class Scene {
   adrift = false;
   /** Where Sajid is, when he is on this deck. The crew look at him, or at the pointer. */
   guest: { x: number; y: number } | null = null;
+  /** Where the cat curls up on this deck when nobody needs it: `z` above the floor, and `clip`, if set, the line below which it is hidden inside something. */
+  nap: { x: number; z: number; clip?: number } | null = null;
   onTalk: (b: Blip) => void = () => {};
+  /** A crew member hit the floor hard. */
+  onBump: (b: Blip) => void = () => {};
   private cos: Co[] = []; private grab: Blip | null = null; private from = { x: 0, y: 0 }; private bg?: HTMLCanvasElement;
   constructor(public h: number) { this.floor = h - 8; }
   abstract paint(c: Ctx): void;
@@ -52,9 +56,10 @@ export abstract class Scene {
     this.cos = this.dropped ? this.cos : [...live, ...this.cos];
     for (const b of this.blips) {
       if (b.hi > 0) b.hi -= dt;
+      if (b.mad > 0) { b.mad -= dt; if (b.mad <= 0) { b.mad = 0; b.sign = ''; } else if (this.ptr && !b.held && b.seat === 0) b.dir = this.ptr.x > b.x ? 1 : -1; }
       b.float += ((this.adrift && !b.held ? 1 : 0) - b.float) * Math.min(1, dt * 1.4);
       if (b.held && this.ptr) { b.x = Math.max(8 - this.ext, Math.min(this.w - 8, this.ptr.x)); b.y = Math.max(16 - this.up, Math.min(this.floor, this.ptr.y + 8)); }
-      else if (b.fall !== null) { b.fall += (this.adrift ? 40 : 420) * dt; b.y += b.fall * dt; if (b.y >= this.floor) { b.y = this.floor; b.dizzy = b.fall > 120 ? 1.3 : 0; if (b.fall > 120) sound.drop(); b.fall = null; } }
+      else if (b.fall !== null) { b.fall += (this.adrift ? 40 : 420) * dt; b.y += b.fall * dt; if (b.y >= this.floor) { b.y = this.floor; b.dizzy = b.fall > 120 ? 1.3 : 0; if (b.fall > 120) { sound.drop(); this.onBump(b); } b.fall = null; } }
       else if (b.dizzy > 0) b.dizzy -= dt;
     }
     this.step(dt);
@@ -67,12 +72,13 @@ export abstract class Scene {
     }
     c.drawImage(this.bg, -this.ext, -this.up);
     this.draw(c);
-    for (const b of this.blips) drawBlip(c, b, this.t, this.guest && (!this.ptr || Math.abs(this.guest.x - b.x) < 40) ? this.guest : this.ptr);
+    for (const b of this.blips) drawBlip(c, b, this.t, b.mad > 0 && this.ptr ? this.ptr : this.guest && (!this.ptr || Math.abs(this.guest.x - b.x) < 40) ? this.guest : this.ptr);
     this.over(c);
   }
   /** The windows, drawn after the light so that they glow even while the room is dark. */
   glass(c: Ctx) { const v = Math.min(1, Math.sin(Math.min(1, this.flight) * Math.PI) * 1.4); this.wins.forEach((o) => look(c, o, this.flight, this.t, v, o.strut)); }
-  private near(x: number, y: number) { return this.blips.find((b) => { const up = b.float * 11; return Math.abs(b.x - x) < this.reach && y > b.y - 11 - this.reach - up && y < b.y - 7 + this.reach - up; }); }
+  /** The Blip under a point, if any. */
+  near(x: number, y: number) { return this.blips.find((b) => { const up = b.float * 11; return Math.abs(b.x - x) < this.reach && y > b.y - 11 - this.reach - up && y < b.y - 7 + this.reach - up; }); }
   /** Returns the cursor to show. A press that does not move is a chat; a press that moves picks the Blip up. */
   pointer(kind: 'down' | 'move' | 'up' | 'leave', x: number, y: number): string {
     if (kind === 'leave') { if (!this.grab) this.ptr = null; return ''; }

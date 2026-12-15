@@ -7,7 +7,7 @@ export class Bridge extends Scene {
   mode: 'idle' | 'think' | 'talk' = 'idle';
   private kube = blip('Kube', 120, 106, { hat: 'cap' }); private echo = blip('Echo', 66, 120, { dir: -1, pose: 'type', hat: 'phones' }); private bit = blip('Bit', 176, 120, { pose: 'type' }); private hugo = blip('Hugo', 100, 120); private visio = blip('Visio', -60, 120, { pose: 'reach', dir: -1 });
   constructor() {
-    super(128); this.ambient = '#8488bc'; this.blips = [this.kube, this.echo, this.bit, this.hugo, this.visio];
+    super(128); this.ambient = '#8488bc'; this.blips = [this.kube, this.echo, this.bit, this.hugo, this.visio]; this.nap = { x: 212, z: 26 }; // on the console, naturally
     const { hugo, kube, visio } = this, s = this; // eslint-disable-line @typescript-eslint/no-this-alias -- generators cannot be arrow functions
     this.stroll(hugo, () => Math.max(-s.ext + 20, -150), () => 224, 40);
     this.run((function* (): Co { for (;;) { yield* wait(3 + Math.random() * 4); kube.dir = kube.dir > 0 ? -1 : 1; if (Math.random() < 0.3) yield* hop(kube, 1, 4); } })());

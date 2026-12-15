@@ -140,7 +140,7 @@ export class Quarters extends Scene {
   focus = -1;
   static SPOT: [number, number, number, number][] = [[6, 46, 60, 102], [6, 46, 60, 102], [70, 18, 48, 62], [122, 18, 56, 62], [70, 92, 60, 56]];
   private snooze = blip('Snooze', 208, 92, { mood: 'sleep', seat: 2 }); private hugo = blip('Dot', 150, 148); private rooty = blip('Moss', 44, 148, { dir: -1, pose: 'type', hat: 'phones' });
-  constructor() { super(156); this.ambient = '#9c90bc'; this.blips = [this.snooze, this.rooty, this.hugo]; const { hugo } = this; this.run((function* (): Co { for (;;) { yield* walk(hugo, 76 + Math.random() * 96, 34); yield* wait(2 + Math.random() * 3); } })()); }
+  constructor() { super(156); this.ambient = '#9c90bc'; this.nap = { x: 224, z: 56 }; /* on the bottom bunk, next to Snooze */ this.blips = [this.snooze, this.rooty, this.hugo]; const { hugo } = this; this.run((function* (): Co { for (;;) { yield* walk(hugo, 76 + Math.random() * 96, 34); yield* wait(2 + Math.random() * 3); } })()); }
   paint(c: Ctx) {
     wall(c, 240, 156, '#b57a2a', '#8a5518', '#d1953e', 60); const L = -room.ext; r(c, L, 116, 240 - L, 1, K.ink); for (let x = Math.ceil(L / 7) * 7; x < 240; x += 7) r(c, x, 117, 1, 31, '#8a5518');
     if (room.up > 74) { const h = Math.min(86, room.up - 40), y = -12 - h, b = -12; pane(c, 12, y, 106, h, 36); trailer(c, 3, -room.up + 16, 26); trailer(c, 122, -room.up + 16, 34);
@@ -212,7 +212,7 @@ export class Engine extends Scene {
   heat = 0; thrown = 0;
   private moss = blip('Docky', 60, 148, { hat: 'hard' }); private dot = blip('Pyo', 80, 148, { hat: 'hard' }); private sudo = blip('Sudo', 206, 148, { hat: 'wizard', dir: -1 });
   private items: { x: number; y: number; p: number; col: string }[] = [];
-  constructor() { super(156); this.ambient = '#8676a8'; this.blips = [this.moss, this.dot, this.sudo]; this.work(this.moss, 0); this.work(this.dot, 1.6); }
+  constructor() { super(156); this.ambient = '#8676a8'; this.nap = { x: 156, z: 0 }; /* by the furnace, where it's warm */ this.blips = [this.moss, this.dot, this.sudo]; this.work(this.moss, 0); this.work(this.dot, 1.6); }
   private work(b: Blip, delay: number) {
     const s = this, cols = ['#4b8bbe', '#ee4c2c', '#7ac74f', '#ffd23f', '#c3a6ff', '#5db4ff']; let n = 0;
     this.run((function* (): Co { yield* wait(delay); for (;;) { b.mood = 'ok'; yield* walk(b, 26 + Math.random() * 10, 40); const col = cols[n++ % 6]; b.load = [col]; yield* wait(0.3); b.mood = 'effort'; yield* walk(b, 92, 34); s.items.push({ x: b.x, y: b.y - 20, p: 0, col }); b.load = []; b.mood = 'happy'; yield* wait(0.5); s.heat = Math.min(1.2, s.heat + 0.5); } })());
