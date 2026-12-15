@@ -254,6 +254,7 @@ export default function ToolkitPage() {
           <a href="/toolkit" className="on" onMouseEnter={hot} onMouseLeave={cold}>Toolkit</a>
           <a href="/contact" onMouseEnter={hot} onMouseLeave={cold}>Contact</a>
           <a href="/recommendations" onMouseEnter={hot} onMouseLeave={cold}>Recs</a>
+          <a href="/rocket" onMouseEnter={hot} onMouseLeave={cold}>Rocket</a>
         </div>
         <div className="clock mono"><span className="dim">Pune, IN</span><br /><span ref={clockRef}>--:--:--</span></div>
       </nav>

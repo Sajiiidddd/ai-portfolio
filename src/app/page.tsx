@@ -375,7 +375,7 @@ export default function IndexPage() {
       <nav className="ab-nav" aria-label="Primary">
         <a href="/" className="ab-navleft"><span>Sajid Tamboli</span><span className="ab-dim">AI / ML Engineer</span></a>
         <div className="ab-navlinks">
-          <a href="/" className="on">About</a><a href="/projects">Work</a><a href="/blogs">Writing</a><a href="/toolkit">Toolkit</a><a href="/contact">Contact</a><a href="/recommendations">Recs</a>
+          <a href="/" className="on">About</a><a href="/projects">Work</a><a href="/blogs">Writing</a><a href="/toolkit">Toolkit</a><a href="/contact">Contact</a><a href="/recommendations">Recs</a><a href="/rocket">Rocket</a>
         </div>
         <div className="ab-clock"><span className="ab-dim">Pune, IN</span><br /><span ref={clockRef}>--:--:--</span></div>
       </nav>

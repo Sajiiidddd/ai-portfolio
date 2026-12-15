@@ -1,0 +1,52 @@
+import * as T from 'three';
+import { type Kit, type Shot, clamp, floor, haze, mix, rnd, set, shader, smooth } from './gear';
+import { Artist } from './artist';
+import { mesh } from './models';
+
+export const PAINTINGS = [1, 2, 3, 4].map((n) => `/images/brief/paint-${n}.webp`);
+const SIZE = 3.7, MID = 2.35, GRID = 160;
+const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+
+/* ===== Picasso: the race lights bend into brush strokes, and the strokes into one of its paintings. Pick a feeling and they lift off and paint another. ===== */
+export class Paint implements Shot {
+  scene: T.Scene; bloom = 0.3; side = -1; calm = 0.8; lean = 1; load: Promise<void>; private u = { t: { value: 0 }, show: { value: 0 }, dawn: { value: 0 }, q: { value: 1 }, race: { value: 1 }, lamp: { value: new T.Vector2() }, off: { value: 0 }, mess: { value: 1 }, A: { value: null as T.Texture | null }, B: { value: null as T.Texture | null } }; private maps: T.Texture[] = []; private ways: T.DataTexture[] = []; private now = 0; private then = 0; private wish = 0; private strokes?: T.InstancedMesh; private under: T.Mesh; private bot: Artist; talk = { say: '', at: new T.Vector3() }; private met = false; private back; private easel = new T.Group(); private spot = new T.SpotLight('#fff0dc', 0, 20, 0.42, 0.6, 1.3); private w = { WA: { value: null as T.Texture | null }, WB: { value: null as T.Texture | null } };
+  constructor(private kit: Kit) {
+    const s = (this.scene = set(kit, 0.42)), wood = new T.MeshStandardMaterial({ color: '#4a3524', roughness: 0.62 }), linen = new T.MeshStandardMaterial({ color: '#cfc8b8', roughness: 0.9 }), leg = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, r = 0.055) => { const a = new T.Vector3(x0, y0, z0), b = new T.Vector3(x1, y1, z1), m = new T.Mesh(new T.BoxGeometry(r * 2, a.distanceTo(b), r * 1.3), wood); m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(UP, b.sub(a).normalize()); this.easel.add(m); };
+    leg(-1.5, 0, -0.16, -0.12, 5, -0.62); leg(1.5, 0, -0.16, 0.12, 5, -0.62); leg(0, 0, -1.9, 0, 4.7, -0.66); this.easel.add(mesh(new T.BoxGeometry(3.1, 0.1, 0.42), wood, 0, MID - SIZE / 2 - 0.06, -0.04), mesh(new T.BoxGeometry(SIZE + 0.02, SIZE + 0.02, 0.12), linen, 0, MID, -0.075)); s.add(this.easel);
+    // the painting itself, uncovered as the strokes land on it
+    this.under = new T.Mesh(new T.PlaneGeometry(SIZE, SIZE), shader('varying vec2 vUv; varying vec3 vP; void main(){vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;}', 'varying vec2 vUv; varying vec3 vP; uniform sampler2D A,B; uniform float q,show,t,dawn; uniform vec2 lamp; void main(){float n=puff(vUv*7.)*.55+vUv.y*-.2+.32; vec3 a=texture2D(A,vUv,-.4).rgb,b=texture2D(B,vUv,-.4).rgb; vec3 linen=vec3(.3,.28,.24)*(.9+.2*hh(floor(vUv*420.))); vec3 c=mix(linen,mix(a,b,smoothstep(0.,.12,q-(.27+.5*vUv.x+.1*puff(vUv*9.)))),smoothstep(n-.1,n+.1,show*1.3)); float h=dot(c,vec3(.33)); vec2 d=vec2(dFdx(h),dFdy(h)); vec2 l=vUv-lamp; float light=.34+.95*exp(-dot(l,l)*2.1); c*=light; c+=max(0.,dot(d,normalize(vec2(-.7,.8))))*.9*light*step(.02,show); gl_FragColor=vec4(c*.95*dawn,1.);}', this.u)); this.under.position.set(0, MID, 0); this.easel.add(this.under);
+    this.bot = new Artist(wood); this.bot.group.rotation.y = 0.85; this.bot.group.scale.setScalar(1.15); s.add(this.bot.group);
+    this.back = haze(30, 17, 0.2); this.back.position.set(0, 4, -6); this.spot.position.set(-3, 7.5, 6); this.spot.target.position.set(0, MID, 0); s.add(this.back, floor(kit, 40, 0.8), this.spot, this.spot.target);
+    this.load = this.fill();
+  }
+  /** Reads which way the paint runs in every painting, then lays the strokes along it. */
+  private async fill() {
+    const imgs = await Promise.all(PAINTINGS.map(load)), cv = document.createElement('canvas'); cv.width = cv.height = GRID; const c = cv.getContext('2d', { willReadFrequently: true })!;
+    imgs.forEach((im) => { const t = new T.Texture(im); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; this.maps.push(t); c.filter = 'blur(1.5px)'; c.drawImage(im, 0, 0, GRID, GRID); const d = c.getImageData(0, 0, GRID, GRID).data, L = (x: number, y: number) => { const i = (Math.max(0, Math.min(GRID - 1, y)) * GRID + Math.max(0, Math.min(GRID - 1, x))) * 4; return d[i] * 0.3 + d[i + 1] * 0.6 + d[i + 2] * 0.1; }, out = new Uint8Array(GRID * GRID * 4);
+      for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) { const gx = L(x + 2, y) - L(x - 2, y) + (L(x + 2, y + 2) - L(x - 2, y - 2)) * 0.5, gy = L(x, y + 2) - L(x, y - 2) + (L(x + 2, y + 2) - L(x - 2, y - 2)) * 0.5, m = Math.hypot(gx, gy), a = Math.atan2(-gx, -gy), i = ((GRID - 1 - y) * GRID + x) * 4; out[i] = (Math.cos(a) * 0.5 + 0.5) * 255; out[i + 1] = (Math.sin(a) * 0.5 + 0.5) * 255; out[i + 2] = Math.min(255, m * 3); out[i + 3] = 255; } const w = new T.DataTexture(out, GRID, GRID); w.needsUpdate = true; this.ways.push(w); });
+    const n = this.kit.small ? 5200 : 13000, q = rnd(12), seed = new Float32Array(n * 4), size = new Float32Array(n * 2), big = n * 0.09, mid = n * 0.36; for (let i = 0; i < n; i++) { const l = i < big ? 0 : i < mid ? 1 : 2; const m = [0.075, 0.035, 0.012][l]; seed.set([m + q() * (1 - 2 * m), m + q() * (1 - 2 * m), q(), clamp((i / n) * 0.72 + q() * 0.28)], i * 4); size.set([[0.62, 0.3, 0.17][l] * (0.7 + q() * 0.6), [0.17, 0.078, 0.036][l] * (0.8 + q() * 0.5)], i * 2); }
+    const g = new T.PlaneGeometry(1, 1, 5, 1); g.setAttribute('aS', new T.InstancedBufferAttribute(seed, 4)); g.setAttribute('aZ', new T.InstancedBufferAttribute(size, 2));
+    this.u.A.value = this.maps[0]; this.u.B.value = this.maps[0]; this.w.WA.value = this.ways[0]; this.w.WB.value = this.ways[0];
+    const m = (this.strokes = new T.InstancedMesh(g, shader(`attribute vec4 aS; attribute vec2 aZ; uniform sampler2D A,B,WA,WB; uniform float t,show,q,race,off,mess; uniform vec2 lamp; varying vec2 vUv; varying vec3 vC; varying float vK,vS,vL; float h1(float n){return fract(sin(n*91.7)*4375.5);}
+      vec2 turn(vec2 v,vec2 d){return vec2(v.x*d.x-v.y*d.y,v.x*d.y+v.y*d.x);}
+      void main(){vUv=uv; vS=aS.z; float in1=smoothstep(aS.w*.62,aS.w*.62+.36,show), o2=mix(aS.w,aS.x,.8), re=smoothstep(o2*.62,o2*.62+.38,q), fly=max(1.-in1,max(sin(re*3.14159),off));
+      vec4 wa=texture2DLodEXT(WA,aS.xy,0.),wb=texture2DLodEXT(WB,aS.xy,0.); vec2 d=normalize(mix(wa.xy,wb.xy,step(.5,re))*2.-1.+vec2(.001,.002)); vec3 ca=texture2DLodEXT(A,aS.xy,2.).rgb,cb=texture2DLodEXT(B,aS.xy,2.).rgb, col=mix(ca,cb,smoothstep(.3,.7,re)); float edge=mix(wa.z,wb.z,step(.5,re));
+      vec3 home=vec3((aS.xy-.5)*${SIZE.toFixed(1)},.012+aS.w*.03);
+      // out of the race: long flat streaks running left to right
+      float lane=h1(aS.z+3.1), sp=.16+.3*h1(aS.z+1.7); vec3 run=vec3(mod(aS.x*17.+t*sp*9.*(1.-in1*.8),17.)-8.5,(lane-.5)*5.4,1.6+2.6*h1(aS.z+5.)); float kind=h1(aS.z+2.); vec3 hot=kind<.58?vec3(.95,.12,.025):kind<.84?vec3(1.15,.26,.03):vec3(.8,.9,1.05); hot*=.35+1.1*h1(aS.z+8.);
+      float s=t*.5+aS.z*40.; vec3 swirl=vec3(sin(home.y*1.7+s)+.5*sin(home.y*3.9-s*1.3),cos(home.x*1.6-s)+.5*cos(home.x*4.1+s*1.1),1.2+sin(s*.7+home.x))*vec3(.85,.75,.75);
+      float back=max(sin(re*3.14159),off); vec3 P=home+swirl*back*(.4+aS.z)*mess+vec3(0.,0.,off*2.*aS.z); float in2=in1*in1*(3.-2.*in1); vec3 P2=mix(run,P,in2)+swirl*sin(in2*3.14159)*.9; 
+      float still=1.-fly, longer=mix(1.,mix(5.5,1.6,in2),(1.-in2)); vec2 dir=normalize(mix(vec2(1.,0.),d,in2)+swirl.xy*fly*.25*in2); vec2 v=position.xy*aZ*vec2(longer*mix(1.,.75,edge*still),mix(.28,1.,in2)*mix(1.,.7,edge*still)); v=turn(v,dir); vC=mix(hot,col,smoothstep(.15,.75,in2)); vK=mix(mix(.6*step(h1(aS.z+11.),.3),1.,in2),mix(.74,.5,aS.w)*smoothstep(0.,.05,show),still); vec2 l=aS.xy-lamp; vL=mix(1.,.34+.95*exp(-dot(l,l)*2.1),still*in2); gl_Position=projectionMatrix*modelViewMatrix*vec4(P2+vec3(v,0.),1.);}`.replaceAll('texture2DLodEXT', 'textureLod'), 'varying vec2 vUv; varying vec3 vC; varying float vK,vS,vL; void main(){vec2 u=vUv; float hair=nn(vec2(u.x*5.+vS*50.,u.y*26.+vS*90.)), tip=smoothstep(0.,.14+.1*hair,u.x)*smoothstep(1.,.72-.22*hair,u.x), side=smoothstep(0.,.16,u.y)*smoothstep(1.,.84,u.y); float a=tip*side*smoothstep(.1,.45,hair+.28)*vK; if(a<.02) discard; float relief=(nn(vec2(u.x*5.+vS*50.,u.y*26.+vS*90.+.9))-hair); gl_FragColor=vec4(vC*(.86+relief*.75)*vL,a);}', { ...this.u, ...this.w }, { transparent: true, depthWrite: false }), n)); m.frustumCulled = false; m.position.set(0, MID, 0.01); m.renderOrder = 2; this.easel.add(m);
+  }
+  /** He takes the feeling on first; the canvas follows when he gets to it. */
+  pick(n: number) { if (this.strokes) { this.met = true; this.bot.feel(n, n !== this.then); this.wish = n; } }
+  private paint(n: number) { this.now = this.then; this.then = n; this.u.A.value = this.maps[this.now]; this.w.WA.value = this.ways[this.now]; this.u.B.value = this.maps[n]; this.w.WB.value = this.ways[n]; }
+  frame(cam: T.PerspectiveCamera, t: number, dt: number, p: number, wide: boolean) {
+    const { mouse } = this.kit, come = smooth(-0.1, 0.24, p), dawn = (this.u.dawn.value = dt ? smooth(0.02, 0.2, p) : 1); this.u.t.value = t; this.u.show.value = dt ? smooth(-0.02, 0.4, p) : 1;  this.u.off.value = smooth(0.82, 1, p); this.u.lamp.value.set(0.42 + mouse.x * 0.35, 0.6 + mouse.y * 0.3); this.lean = smooth(0, 0.3, p);
+    const { bot } = this, busy = dt ? smooth(0.02, 0.1, p) * (1 - smooth(0.36, 0.42, p)) : 0; if (dt && !this.met && p > 0.42) { this.met = true; bot.feel(0, false); } bot.act(t, dt, busy, mouse, wide); if (bot.begins() || (!dt && this.wish !== this.then)) this.paint(this.wish); this.u.q.value = bot.q; this.u.mess.value = bot.mess; this.talk.say = p > 0.3 && p < 0.86 ? bot.say : ''; bot.mouth(this.talk.at, wide);
+    this.bot.group.visible = !dt || p > 0.1; this.spot.intensity = 55 * dawn; this.back.u.t.value = t; this.back.u.at.value.set(mouse.x * 0.3 + 0.1, 0.05); this.back.u.k.value = 0.2 * dawn; this.scene.environmentIntensity = 0.42 * dawn;
+    const d = (wide ? 9.2 : Math.max(11, 7.9 / cam.aspect)) - smooth(0.2, 0.9, p) * 0.9 - (1 - come) * 2.6; cam.fov = 38; cam.position.set(mix(0, -0.9 + mouse.x * 0.5, come), mix(MID, 2.1 + mouse.y * 0.15, come), d); cam.lookAt(mix(0, -0.2, come), mix(MID, wide ? 2.2 : 1.45, come), 0);
+  }
+  tap(ray: T.Raycaster) { if (ray.intersectObject(this.bot.group, true).length) this.bot.jump = 1;  }
+}
+const UP = new T.Vector3(0, 1, 0);

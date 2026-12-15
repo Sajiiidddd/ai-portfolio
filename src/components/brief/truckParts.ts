@@ -1,0 +1,96 @@
+import * as T from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+type G = T.BufferGeometry; type V3 = [number, number, number];
+export type Stuff = 'paint' | 'panel' | 'dark' | 'iron' | 'steel' | 'rubber' | 'glass' | 'seat' | 'lamp' | 'amber';
+/** One real part: its shape about its own middle, where it sits on the truck, and which way it leaves when the truck comes apart. */
+export interface Part { g: G; m: Stuff; c: T.Vector3; e: T.Vector3; d: number; odd?: string }
+
+const at = (g: G, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); if (rz) g.rotateZ(rz); return g.translate(x, y, z); };
+const fuse = (...gs: G[]) => mergeGeometries(gs.map((g) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); n.clearGroups(); return n; }))!;
+const box = (w: number, h: number, d: number) => new T.BoxGeometry(w, h, d);
+const soft = (w: number, h: number, d: number, r = 0.04) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1));
+/** Round bars: along x, y or z. */
+const rod = (r: number, l: number, axis: 'x' | 'y' | 'z' = 'y', n = 24, r2 = r) => { const g = new T.CylinderGeometry(r2, r, l, n); if (axis === 'x') g.rotateZ(-Math.PI / 2); if (axis === 'z') g.rotateX(Math.PI / 2); return g; };
+const spin = (pts: [number, number][], n = 48, axis: 'x' | 'z' = 'z') => { const g = new T.LatheGeometry(pts.map(([x, y]) => new T.Vector2(x, y)), n); return axis === 'z' ? g.rotateX(Math.PI / 2) : g.rotateZ(-Math.PI / 2); };
+const form = (pts: [number, number][], holes: [number, number][][] = []) => { const s = new T.Shape(pts.map(([x, y]) => new T.Vector2(x, y))); holes.forEach((h) => s.holes.push(new T.Path(h.map(([x, y]) => new T.Vector2(x, y))))); return s; };
+const cut = (s: T.Shape, depth: number, bevel = 0) => new T.ExtrudeGeometry(s, { depth, curveSegments: 20, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2 }).translate(0, 0, -depth / 2);
+const ring = (r: number, n: number, f: (a: number) => [number, number]) => Array.from({ length: n }, (_, i) => f((i / n) * Math.PI * 2).map((v) => v * r) as [number, number]);
+const round = (x: number, y: number, r: number, n = 16) => ring(1, n, (a) => [x + Math.cos(a) * r, y + Math.sin(a) * r]);
+export const gear = (r: number, teeth: number, depth: number, bore: number) => cut(form(Array.from({ length: teeth * 4 }, (_, i) => { const a = ((i + (i % 4 < 2 ? 0.1 : -0.1)) / (teeth * 4)) * Math.PI * 2, q = i % 4 === 1 || i % 4 === 2 ? r : r * 0.84; return [Math.cos(a) * q, Math.sin(a) * q] as [number, number]; }), [round(0, 0, bore, 20)]), depth);
+/** A sheet with square ribs pressed into it, `w` wide and `h` tall, standing up. */
+const ribbed = (w: number, h: number, n: number, t = 0.035) => { const a: [number, number][] = [], b: [number, number][] = [], s = w / n; for (let i = 0; i < n; i++) { const x = -w / 2 + i * s; for (const [f, y] of [[0, 0], [0.28, 0], [0.36, 0.05], [0.78, 0.05], [0.86, 0]]) { a.push([x + f * s, y]); b.push([x + f * s, y - t]); } } a.push([w / 2, 0]); b.push([w / 2, -t]); return cut(form([...a, ...b.reverse()]), h).rotateX(-Math.PI / 2); };
+
+export const truckParts = (): Part[] => {
+  const P: Part[] = [], add = (m: Stuff, g: G, e: V3, d = 0, odd?: string, where?: V3) => { let c: T.Vector3; if (where) c = new T.Vector3(...where); else { g.computeBoundingBox(); c = g.boundingBox!.getCenter(new T.Vector3()); g.translate(-c.x, -c.y, -c.z); } P.push({ g, m, c, e: new T.Vector3(...e), d, odd }); };
+  // frame
+  for (const z of [-0.42, 0.42]) add('iron', at(cut(form([[0, -0.12], [0.08, -0.12], [0.08, -0.1], [0.018, -0.1], [0.018, 0.1], [0.08, 0.1], [0.08, 0.12], [0, 0.12]]), 6.7), -0.1, 0.93, z, 0, Math.PI / 2), [0, -0.75, z * 1.4]);
+  [-3.2, -2.1, -0.9, 0.3, 1.45].forEach((x) => add('iron', at(fuse(box(0.09, 0.17, 0.76), at(box(0.16, 0.02, 0.76), 0, 0.085, 0)), x, 0.93, 0), [x * 0.16, -1.15, 0], 0.1));
+  // wheels: tyre, rim, drum and hub
+  const tyre = spin([[0.3, -0.13], [0.42, -0.146], [0.485, -0.135], [0.5, -0.11], [0.5, -0.062], [0.486, -0.056], [0.486, -0.036], [0.5, -0.03], [0.5, 0.03], [0.486, 0.036], [0.486, 0.056], [0.5, 0.062], [0.5, 0.11], [0.485, 0.135], [0.42, 0.146], [0.3, 0.13], [0.3, -0.13]], 60);
+  const rim = fuse(cut(form(round(0, 0, 0.285, 40), Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * 6.283; return round(Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0.04, 12); })), 0.03, 0.006), spin([[0.3, -0.125], [0.31, -0.12], [0.285, -0.1], [0.275, 0], [0.285, 0.1], [0.31, 0.12], [0.3, 0.125], [0.27, 0.1], [0.262, 0], [0.27, -0.1], [0.3, -0.125]], 40), at(rod(0.1, 0.14, 'z', 24, 0.085), 0, 0, 0.05), ...Array.from({ length: 10 }, (_, i) => at(rod(0.013, 0.05, 'z', 6), Math.cos(i * 0.628) * 0.125, Math.sin(i * 0.628) * 0.125, 0.035)));
+  const drum = fuse(spin([[0, -0.07], [0.2, -0.07], [0.222, -0.05], [0.222, -0.03], [0.21, -0.025], [0.21, 0], [0.222, 0.005], [0.222, 0.03], [0.21, 0.035], [0.21, 0.06], [0, 0.06]], 40), at(rod(0.06, 0.16, 'z'), 0, 0, 0.06));
+  for (const [x, z, o] of [[2.55, 1.0, 1], [-1.5, 1.02, 1], [-1.5, 0.71, 0], [-2.65, 1.02, 1], [-2.65, 0.71, 0]]) for (const s of [-1, 1]) { const r = s < 0 ? rim.clone().rotateY(Math.PI) : rim; add('rubber', tyre, [x * 0.12, -0.35, s * (o ? 2.5 : 1.35)], 0, undefined, [x, 0.5, z * s]); add('steel', r, [x * 0.12, -0.35, s * (o ? 3.25 : 0.95)], 0.08, x === -1.5 && o && s > 0 ? 'Wheel rim' : undefined, [x, 0.5, z * s]); if (o) add('iron', s < 0 ? drum.clone().rotateY(Math.PI) : drum, [x * 0.12, -0.35, s * 1.0], 0.2, x === -2.65 && s > 0 ? 'Brake drum' : undefined, [x, 0.5, 0.5 * s]); }
+  // axles, springs, dampers, prop shaft
+  add('iron', at(fuse(box(0.1, 0.11, 1.5), at(rod(0.045, 0.26), 0, 0, 0.74), at(rod(0.045, 0.26), 0, 0, -0.74), at(rod(0.02, 1.4, 'z', 12), -0.16, 0.02, 0)), 2.55, 0.52, 0), [0.4, -0.95, 0], 0.08);
+  [-1.5, -2.65].forEach((x) => add('iron', at(fuse(rod(0.075, 1.5, 'z'), new T.SphereGeometry(0.21, 28, 18).scale(1, 1, 0.82), at(rod(0.12, 0.1, 'x'), 0.2, 0, 0), at(rod(0.17, 0.03, 'x', 12), -0.17, 0, 0)), x, 0.5, 0), [x * 0.1, -1.0, 0], 0.08));
+  const leaf = (l: number, y: number) => { const a: [number, number][] = [], b: [number, number][] = []; for (let i = 0; i <= 14; i++) { const u = (i / 14 - 0.5) * l, v = y + 0.36 * u * u; a.push([u, v]); b.push([u, v - 0.02]); } return cut(form([...a, ...b.reverse()]), 0.09); };
+  const springs = fuse(...[1.15, 1, 0.82, 0.62, 0.42].map((l, i) => leaf(l, -i * 0.026)), box(0.1, 0.16, 0.11).translate(0, -0.04, 0)); for (const x of [2.55, -1.5, -2.65]) for (const z of [-0.5, 0.5]) add('steel', springs, [x * 0.14, -0.5, z * 3.4], 0.16, undefined, [x, 0.64, z]);
+  const damper = fuse(at(rod(0.042, 0.26), 0, -0.08, 0), at(rod(0.02, 0.3), 0, 0.14, 0), at(rod(0.032, 0.05, 'z', 14), 0, -0.23, 0), at(rod(0.032, 0.05, 'z', 14), 0, 0.3, 0)); for (const x of [2.85, -1.1]) for (const z of [-0.6, 0.6]) add('steel', damper, [x * 0.2, 0.1, z * 3.2], 0.22, undefined, [x, 0.72, z]);
+  [[0.45, 1.3], [-0.75, 0.9]].forEach(([x, l]) => add('steel', at(fuse(rod(0.05, l, 'x'), at(rod(0.085, 0.06, 'x', 8), l / 2, 0, 0), at(rod(0.085, 0.06, 'x', 8), -l / 2, 0, 0)), x, 0.7, 0), [x * 0.2, -1.5, 0], 0.12));
+  // engine and gearbox
+  add('iron', at(fuse(box(0.98, 0.46, 0.44), ...[0, 1, 2, 3, 4, 5].map((i) => at(box(0.05, 0.34, 0.5), -0.4 + i * 0.16, 0, 0)), at(box(1.02, 0.05, 0.5), 0, 0.22, 0)), 2.25, 1, 0), [0, 0.5, 0], 0.02);
+  add('steel', at(fuse(soft(0.98, 0.13, 0.36, 0.02), ...[0, 1, 2, 3, 4, 5].map((i) => at(rod(0.03, 0.07), -0.4 + i * 0.16, 0.09, 0.08))), 2.25, 1.32, 0), [0, 1.0, 0], 0.14);
+  add('dark', at(fuse(soft(0.94, 0.1, 0.28, 0.04), at(rod(0.05, 0.05), 0.3, 0.07, 0)), 2.25, 1.44, 0), [0, 1.32, 0], 0.2); add('dark', at(fuse(soft(0.86, 0.14, 0.34, 0.05), at(box(0.96, 0.02, 0.42), 0, 0.07, 0)), 2.25, 0.7, 0), [0, -0.5, 0], 0.16);
+  const piston = fuse(at(rod(0.06, 0.1, 'y', 28), 0, 0.12, 0), at(rod(0.063, 0.012, 'y', 28), 0, 0.15, 0), at(rod(0.063, 0.012, 'y', 28), 0, 0.12, 0), box(0.03, 0.22, 0.05).translate(0, -0.02, 0), at(rod(0.045, 0.04, 'x'), 0, -0.14, 0)); for (let i = 0; i < 6; i++) add('steel', piston, [(i - 2.5) * 0.12, 0.78 + (i % 2) * 0.06, 0.55], 0.34, undefined, [1.85 + i * 0.16, 1.08, 0]);
+  add('steel', at(fuse(rod(0.04, 1.1, 'x'), ...[0, 1, 2, 3, 4, 5].flatMap((i) => { const a = i * 2.09, y = Math.cos(a) * 0.07, z = Math.sin(a) * 0.07; return [at(rod(0.035, 0.07, 'x', 16), -0.4 + i * 0.16, y, z), at(rod(0.11, 0.02, 'x', 20), -0.44 + i * 0.16, y * 0.5, z * 0.5), at(rod(0.11, 0.02, 'x', 20), -0.36 + i * 0.16, y * 0.5, z * 0.5)]; })), 2.25, 0.86, 0), [0, -0.1, 0.95], 0.32);
+  add('steel', at(gear(0.26, 34, 0.05, 0.05), 1.72, 0.95, 0, 0, Math.PI / 2), [-0.28, 0.45, 0.2], 0.28); add('dark', at(fuse(rod(0.2, 0.02, 'x', 36), rod(0.07, 0.05, 'x')), 1.66, 0.95, 0), [-0.45, 0.45, 0.2], 0.3);
+  add('iron', at(fuse(soft(0.56, 0.34, 0.34, 0.04), ...[-0.18, 0, 0.18].map((x) => at(box(0.03, 0.4, 0.4), x, 0, 0)), at(spin([[0.05, -0.34], [0.2, -0.28], [0.27, -0.44], [0.29, -0.44], [0.29, -0.5], [0.24, -0.5]], 36, 'x').rotateY(Math.PI), -0.02, 0, 0), at(rod(0.06, 0.2, 'x'), -0.36, 0, 0)), 1.2, 0.95, 0), [-0.55, 0.35, 0.1], 0.1, 'Gearbox');
+  add('dark', at(fuse(rod(0.06, 0.08, 'x'), ...Array.from({ length: 8 }, (_, i) => at(box(0.015, 0.22, 0.09).translate(0, 0.16, 0).rotateY(0.5), 0, 0, 0, (i * Math.PI) / 4))), 2.83, 1.05, 0), [0.6, 0.5, 0], 0.16);
+  add('steel', at(fuse(box(0.1, 0.06, 0.86).translate(0, 0.36, 0), box(0.1, 0.06, 0.86).translate(0, -0.36, 0), ...Array.from({ length: 22 }, (_, i) => box(0.07, 0.68, 0.012).translate(0, 0, -0.4 + i * 0.038))), 3.02, 1.08, 0), [1.15, 0.45, 0], 0.1);
+  add('steel', at(fuse(new T.TorusGeometry(0.1, 0.045, 14, 32), rod(0.06, 0.14, 'z'), at(rod(0.04, 0.12, 'x'), 0.1, 0.09, 0)), 2.1, 1.36, 0.36), [-0.1, 0.95, 0.85], 0.26); add('iron', at(fuse(rod(0.1, 0.18, 'x', 24), at(rod(0.06, 0.05, 'x', 20), 0.12, 0, 0)), 2.6, 0.86, 0.34), [0.4, 0.2, 1.0], 0.28);
+  add('iron', at(fuse(rod(0.05, 1, 'x'), ...[0, 1, 2, 3, 4, 5].map((i) => at(new T.TorusGeometry(0.09, 0.032, 10, 14, Math.PI / 2), -0.4 + i * 0.16, -0.09, 0.0, 0, Math.PI / 2))), 2.25, 1.24, -0.34), [0, 0.85, -0.9], 0.24);
+  add('dark', at(fuse(rod(0.17, 0.5, 'x', 32), ...[-0.18, -0.09, 0, 0.09, 0.18].map((x) => at(new T.TorusGeometry(0.17, 0.012, 8, 32).rotateY(Math.PI / 2), x, 0, 0)), at(rod(0.06, 0.2, 'x'), 0.32, 0, 0)), 1.3, 1.02, -0.86), [-0.2, 0.2, -1.9], 0.12, 'Air filter');
+  // exhaust, tanks, batteries, mudguards
+  add('steel', at(fuse(rod(0.17, 0.8, 'x', 32), at(rod(0.08, 0.14, 'x', 24), 0.45, 0, 0), at(rod(0.08, 0.14, 'x', 24), -0.45, 0, 0)), 0.35, 0.64, -0.88), [0, -0.3, -1.8], 0.06);
+  add('steel', at(new T.TubeGeometry(new T.CatmullRomCurve3([[0.95, 0.64, -0.9], [1.5, 0.66, -0.95], [1.72, 0.95, -1.02], [1.74, 1.6, -1.02], [1.74, 3.3, -1.02], [1.62, 3.46, -1.02]].map((v) => new T.Vector3(...(v as V3)))), 60, 0.06, 16), 0, 0, 0), [-0.15, 1.3, -1.5], 0.06, 'Exhaust');
+  add('steel', at(fuse(soft(1.2, 0.5, 0.46, 0.14), at(rod(0.07, 0.05, 'y'), 0.42, 0.27, 0.05), ...[-0.38, 0.38].map((x) => at(soft(0.06, 0.54, 0.5, 0.15), x, 0, 0))), 0.55, 0.66, 0.88), [0.1, -0.35, 1.9], 0.05, 'Fuel tank');
+  add('dark', at(fuse(soft(0.5, 0.42, 0.42, 0.03), at(soft(0.46, 0.05, 0.38, 0.02), 0, 0.23, 0)), -0.5, 0.66, 0.86), [-0.3, -0.35, 1.9], 0.1); for (let i = 0; i < 3; i++) add('steel', at(new T.CapsuleGeometry(0.11, 0.46, 8, 24).rotateZ(Math.PI / 2), -0.65, 0.56 + (i === 2 ? 0.24 : 0), -0.75 - (i === 1 ? 0.24 : 0)), [-0.3 + i * 0.1, -0.5 + i * 0.12, -1.6 - i * 0.25], 0.14);
+  const guard = (() => { const a: [number, number][] = [], b: [number, number][] = []; for (let i = 0; i <= 20; i++) { const g = 0.25 + (i / 20) * (Math.PI - 0.5); a.push([Math.cos(g) * 0.6, Math.sin(g) * 0.6]); b.push([Math.cos(g) * 0.58, Math.sin(g) * 0.58]); } return cut(form([...a, ...b.reverse()]), 0.62); })(); for (const x of [-1.5, -2.65]) for (const s of [-1, 1]) add('dark', guard, [x * 0.18, 0.15, s * 1.75], 0.1, undefined, [x, 0.79, s * 0.87]);
+  // cab
+  add('iron', at(fuse(box(1.5, 0.05, 2.12), ...[-0.6, 0, 0.6].map((z) => at(box(1.5, 0.05, 0.08), 0, -0.04, z))), 2.6, 1.3, 0), [0.05, 1.55, 0], 0.04);
+  add('paint', at(cut(form([[-1.08, 0], [1.08, 0], [1.08, 1.75], [-1.08, 1.75]], [[[-0.62, 0.95], [-0.62, 1.45], [0.62, 1.45], [0.62, 0.95]]]), 0.05, 0.01), 1.88, 1.3, 0, 0, Math.PI / 2), [-0.75, 1.9, 0], 0.06);
+  add('paint', at(fuse(soft(1.46, 0.14, 2.24, 0.06), at(soft(1.2, 0.05, 1.7, 0.02), -0.05, 0.08, 0)), 2.56, 3.1, 0), [0, 3.1, 0], 0.02); add('paint', at(cut(form([[-0.55, 0], [0.5, 0], [0.42, 0.1], [-0.5, 0.48], [-0.55, 0.48]]), 1.7, 0.02), 2.45, 3.2, 0), [-0.1, 3.65, 0], 0);
+  const arch = form([[1.74, 1.26], [1.74, 0.7], ...Array.from({ length: 21 }, (_, i): [number, number] => { const a = Math.PI - 0.32 - (i / 20) * (Math.PI - 0.64); return [2.55 + Math.cos(a) * 0.64, 0.5 + Math.sin(a) * 0.64]; }), [3.38, 0.7], [3.38, 1.26]]), shell = form([[1.85, 1.28], [3.36, 1.28], [3.42, 2.06], [3.2, 3.03], [1.85, 3.03]], [[[2.2, 1.36], [2.2, 2.9], [3.07, 2.9], [3.25, 2.08], [3.2, 1.36]]]), leafD = form([[2.215, 1.375], [3.185, 1.375], [3.233, 2.08], [3.058, 2.885], [2.215, 2.885]], [[[2.3, 2.14], [2.3, 2.8], [2.99, 2.8], [3.13, 2.14]]]), pane = form([[2.31, 2.15], [3.115, 2.15], [2.982, 2.79], [2.31, 2.79]]);
+  for (const s of [-1, 1]) {
+    add('paint', at(cut(shell, 0.07, 0.012), 0, 0, s * 1.08), [0, 1.75, s * 0.8], 0.05); add('paint', fuse(at(cut(leafD, 0.05, 0.01), 0, 0, s * 1.1), at(soft(0.16, 0.035, 0.04, 0.01), 2.36, 2, s * 1.155)), [0.05, 1.65, s * 1.95], 0.02); add('glass', at(cut(pane, 0.015), 0, 0, s * 1.09), [0.05, 1.75, s * 2.55], 0.08);
+    add('dark', at(fuse(soft(0.16, 0.5, 0.24, 0.05), at(rod(0.018, 0.3, 'z', 12), 0, 0.2, -s * 0.2), at(rod(0.018, 0.3, 'z', 12), 0, -0.15, -s * 0.2)), 3.38, 2.35, s * 1.42), [0.9, 1.6, s * 1.45], 0.1, s > 0 ? 'Mirror' : undefined);
+    add('dark', at(fuse(soft(0.12, 0.24, 0.46, 0.04), at(soft(0.05, 0.2, 0.42, 0.03), 0.06, 0, 0)), 3.44, 1.3, s * 0.82), [2.05, 0.62, s * 0.6], 0.06); add('lamp', at(fuse(at(rod(0.062, 0.03, 'x', 28), 0, 0, -0.09), at(rod(0.062, 0.03, 'x', 28), 0, 0, 0.09)), 3.54, 1.31, s * 0.82), [2.55, 0.62, s * 0.7], 0.14, s > 0 ? 'Headlamp' : undefined); add('amber', at(soft(0.04, 0.12, 0.07, 0.015), 3.5, 1.3, s * 1.07), [2.2, 0.62, s * 0.95], 0.2);
+    add('dark', at(fuse(at(rod(0.009, 0.62, 'y', 8), 0, 0.02, 0, 0, 0, 0.23), at(box(0.015, 0.5, 0.025), 0.01, 0.06, 0.02, 0, 0, 0.23)), 3.36, 2.42, s * 0.42 - 0.1), [2.3, 1.75, s * 0.2], 0.2);
+    add('seat', at(fuse(soft(0.5, 0.15, 0.5, 0.06), at(soft(0.14, 0.66, 0.46, 0.06), -0.24, 0.36, 0, 0, 0, 0.14), at(soft(0.1, 0.16, 0.28, 0.05), -0.32, 0.78, 0, 0, 0, 0.14), at(box(0.3, 0.18, 0.34), 0, -0.14, 0)), 2.4, 1.62, s * 0.52), [0, 2.1, s * 0.45], 0.16, s > 0 ? 'Seat' : undefined);
+    add('paint', at(cut(arch, 0.07, 0.012), 0, 0, s * 1.08), [0.15, 0.55, s * 1.75], 0.05);
+  }
+  add('paint', at(soft(0.08, 0.74, 2.14, 0.03), 3.38, 1.68, 0), [1.3, 1.3, 0], 0.03); add('glass', at(soft(0.025, 0.96, 2.0, 0.012), 3.31, 2.55, 0, 0, 0, 0.222), [1.6, 1.95, 0], 0.06);
+  add('dark', at(fuse(...[0, 1, 2, 3, 4, 5].map((i) => at(soft(0.04, 0.045, 1.36, 0.012), 0, i * 0.085, 0)), ...[-0.69, 0, 0.69].map((z) => at(box(0.03, 0.5, 0.04), 0, 0.21, z))), 3.45, 1.56, 0), [2.0, 1.05, 0], 0.08); add('paint', at(fuse(soft(0.24, 0.3, 2.22, 0.06), at(box(0.02, 0.1, 0.9), 0.12, -0.02, 0)), 3.42, 0.98, 0), [2.2, 0.05, 0], 0.02, 'Bumper');
+  add('dark', at(fuse(soft(0.34, 0.26, 1.94, 0.06), at(soft(0.16, 0.1, 0.5, 0.03), -0.08, 0.16, 0.5)), 3.12, 1.98, 0), [0.75, 1.55, 0], 0.12); add('dark', at(fuse(new T.TorusGeometry(0.21, 0.02, 12, 44), ...[0, 2.09, 4.19].map((a) => at(box(0.03, 0.2, 0.015).translate(0, 0.1, 0), 0, 0, 0, 0, 0, a)), rod(0.05, 0.04, 'z', 20)), 2.84, 2.12, 0.5, 0, Math.PI / 2, 0.5), [0.35, 2.35, 0.3], 0.22);
+  add('amber', at(fuse(...[-0.8, -0.4, 0, 0.4, 0.8].map((z) => at(soft(0.07, 0.045, 0.13, 0.015), 0, 0, z))), 3.1, 3.2, 0), [0.4, 3.45, 0], 0.12);
+  // cargo box
+  add('iron', at(fuse(...Array.from({ length: 8 }, (_, i) => at(box(5.2, 0.05, 0.28), 0, 0, -1.05 + i * 0.3)), ...[-2, -1, 0, 1, 2].map((x) => at(box(0.08, 0.06, 2.4), x, -0.05, 0))), -0.95, 1.15, 0), [0, 0.55, 0], 0.03);
+  for (let i = 0; i < 3; i++) { const x = -2.68 + i * 1.73; for (const s of [-1, 1]) add('panel', at(ribbed(1.72, 2.2, 7), x, 2.3, s * 1.2, 0, s < 0 ? Math.PI : 0), [(i - 1) * 0.75, 0.35, s * 2.35], i * 0.04); add('panel', at(fuse(box(1.72, 0.035, 2.42), ...[-0.6, -0.2, 0.2, 0.6].map((q) => at(box(0.06, 0.03, 2.4), q, 0.03, 0))), x, 3.45, 0), [(i - 1) * 0.75, 2.1, 0], i * 0.04); }
+  add('panel', at(ribbed(2.36, 2.2, 9), 1.68, 2.3, 0, 0, Math.PI / 2), [0.3, 1.1, 0], 0.08); for (const x of [-3.56, 1.66]) for (const z of [-1.2, 1.2]) add('iron', at(box(0.1, 2.36, 0.1), x, 2.3, z), [x * 0.2, 0.35, z * 1.35], 0.12); for (const z of [-1.2, 1.2]) add('iron', at(box(5.24, 0.1, 0.1), -0.95, 3.42, z), [0, 1.6, z * 1.2], 0.12);
+  for (const s of [-1, 1]) { add('panel', at(fuse(soft(0.05, 2.16, 1.15, 0.015), ...[-0.3, 0.3].map((z) => at(rod(0.022, 2.1, 'y', 12), -0.05, 0, z)), at(box(0.05, 0.05, 0.3), -0.06, -0.2, 0)), -3.6, 2.3, s * 0.59), [-1.6, 0.35, s * 0.75], 0.05); add('amber', at(fuse(...[-0.12, 0, 0.12].map((z) => at(rod(0.05, 0.03, 'x', 20), 0, 0, z))), -3.56, 0.95, s * 0.92), [-1.5, -0.35, s * 0.8], 0.2); add('rubber', at(box(0.02, 0.5, 0.6), -3.32, 0.62, s * 0.86), [-0.9, -0.6, s * 1.1], 0.16); }
+  add('iron', at(fuse(box(0.07, 0.12, 2.3), ...[-0.5, 0.5].map((z) => at(box(0.06, 0.4, 0.07), 0, 0.2, z))), -3.52, 0.62, 0), [-1.4, -0.9, 0], 0.1);
+  return P;
+};
+
+/** The small stuff: every kind is one shape, drawn hundreds of times. `cell` is the space each one takes when laid out. */
+export const smallParts = (): { g: G; n: number; cell: [number, number]; s: number }[] => {
+  const hex = (r: number, d: number, bore = 0) => cut(form(ring(r, 6, (a) => [Math.cos(a), Math.sin(a)]), bore ? [round(0, 0, bore, 14)] : []), d), coil = new T.CatmullRomCurve3(Array.from({ length: 73 }, (_, i) => new T.Vector3(Math.cos(i * 0.62) * 0.35, -0.7 + (i / 72) * 1.4, Math.sin(i * 0.62) * 0.35)));
+  return [
+    { g: fuse(at(hex(0.34, 0.26), 0, 0.5, 0, Math.PI / 2), rod(0.17, 1, 'y', 12), ...[0, 1, 2, 3, 4].map((i) => at(rod(0.2, 0.04, 'y', 12), 0, -0.42 + i * 0.1, 0))), n: 300, cell: [0.062, 0.125], s: 0.085 },
+    { g: hex(0.5, 0.36, 0.26), n: 200, cell: [0.07, 0.07], s: 0.055 }, { g: cut(form(round(0, 0, 0.5, 24), [round(0, 0, 0.28, 20)]), 0.09), n: 200, cell: [0.07, 0.07], s: 0.056 },
+    { g: gear(0.5, 14, 0.2, 0.17), n: 60, cell: [0.16, 0.16], s: 0.14 }, { g: new T.TubeGeometry(coil, 130, 0.07, 6).deleteAttribute('uv'), n: 48, cell: [0.1, 0.17], s: 0.1 },
+    { g: fuse(spin([[0.36, -0.12], [0.5, -0.12], [0.5, 0.12], [0.36, 0.12], [0.36, -0.12]], 28), spin([[0.18, -0.12], [0.28, -0.12], [0.28, 0.12], [0.18, 0.12], [0.18, -0.12]], 24), ...Array.from({ length: 9 }, (_, i) => new T.SphereGeometry(0.06, 8, 6).translate(Math.cos(i * 0.698) * 0.32, Math.sin(i * 0.698) * 0.32, 0))), n: 60, cell: [0.12, 0.12], s: 0.105 },
+  ];
+};

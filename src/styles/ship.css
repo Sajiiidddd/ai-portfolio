@@ -1,0 +1,52 @@
+/* Shared by the ship and the shuttle. --S is the size of one art pixel; the canvases and the interface are both built from it. */
+html:has(.ship) { background: #070a16; overflow-x: visible; scroll-behavior: smooth; }
+body:has(.ship) { background: #070a16; overflow-x: clip; }
+body:has(.ship) #main { overflow-x: clip; }
+
+.ship {
+  --S: 3px; --ink: #0d1119; --cream: #fff6dd; --soft: #b9cbd3; --amber: #ffc04d; --red: #d9412b; --panel: rgba(7, 12, 22, .72);
+  --fg: var(--cream); --dim: var(--soft); --gut: clamp(20px, 4vw, 64px);
+  position: relative; color: var(--fg); font: 400 17px/1.5 var(--font-body), system-ui, sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh;
+}
+.ship *, .ship *::before, .ship *::after { box-sizing: border-box; }
+.ship .sky { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; image-rendering: pixelated; z-index: 0; }
+.ship main, .ship > header { position: relative; z-index: 1; }
+
+.ship h1, .ship h2 { font-family: var(--font-head), var(--font-body), sans-serif; font-weight: 400; margin: 0; text-wrap: balance; }
+.ship h1 { font-size: clamp(64px, 7.2vw, 128px); line-height: .82; }
+.ship h2 { font-size: clamp(38px, 3.2vw, 58px); line-height: .92; }
+.ship p { margin: 0; text-wrap: pretty; }
+.ship a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 2px; }
+.ship a:hover { text-decoration-color: var(--amber); }
+.ship button { font: inherit; color: inherit; cursor: pointer; }
+.ship button:disabled { cursor: default; }
+.ship :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+
+.ship > header { position: absolute; top: 0; left: 0; z-index: 2; width: calc(100vw - var(--S) * 300); padding: 16px clamp(24px, 3.2vw, 72px) 0 var(--gut); display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.ship .me { font: 400 30px/44px var(--font-head), sans-serif; text-decoration: none; justify-self: start; }
+.ship nav { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 0 clamp(12px, 1.4vw, 24px); font-size: 16px; } .ship nav a { line-height: 40px; text-decoration: none; } .ship nav a:hover { text-decoration: underline; text-decoration-color: var(--amber); }
+
+/* the shuttle, used by the writing and contact pages: words beside one small room */
+.ship .row { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--S) * 312); padding-right: clamp(8px, 1.2vw, 40px); }
+.ship .copy { padding: 36px clamp(24px, 3.2vw, 72px) 36px var(--gut); display: flex; flex-direction: column; gap: 14px; max-width: 760px; margin-left: auto; width: 100%; }
+.ship .hold { display: flex; flex-direction: column; } .ship .lead { font-size: clamp(18px, 1.4vw, 22px); max-width: 34em; }
+.ship .deck { display: block; width: calc(var(--S) * 312); height: calc(var(--S) * var(--h)); image-rendering: pixelated; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ship .cv { position: relative; width: calc(var(--S) * 312); height: calc(var(--S) * var(--h)); overflow: hidden; }
+
+.ship .snd { border: 0; background: none; line-height: 44px; padding: 0 4px; font-weight: 600; } .ship .snd:hover { text-decoration: underline; text-decoration-color: var(--amber); text-decoration-thickness: 2px; text-underline-offset: .2em; }
+.ship kbd { display: inline-block; min-width: 24px; padding: 0 5px; text-align: center; font: 700 14px/22px var(--font-body), sans-serif; background: var(--cream); color: var(--ink); box-shadow: 0 3px 0 #9c8e73; }
+.ship .note { font-size: 15px; line-height: 1.45; color: var(--dim); }
+.ship .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+.ship .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 18px; border: 0; background: var(--amber); color: var(--ink); font-weight: 700; text-decoration: none; box-shadow: 0 4px 0 #a8651a; transition: transform .08s, box-shadow .08s; }
+.ship .btn:hover:not(:disabled) { background: #ffd27a; } .ship .btn:active:not(:disabled), .ship .btn[aria-pressed="true"] { transform: translateY(4px); box-shadow: none; }
+.ship .btn.line { background: #24364a; color: var(--cream); box-shadow: 0 4px 0 #0c1522; } .ship .btn.line:hover:not(:disabled) { background: #31485f; } .ship .btn.line[aria-pressed="true"] { background: var(--cream); color: var(--ink); }
+.ship .btn:disabled { opacity: .6; }
+.ship .link { font-weight: 700; line-height: 44px; } .ship .wake { border: 0; padding: 0; background: none; color: var(--amber); text-decoration: underline; text-underline-offset: .2em; line-height: 1.45; }
+
+@media (max-width: 999px) {
+  .ship .row { grid-template-columns: minmax(0, 1fr); padding-right: 0; }
+  .ship .hold { order: -1; width: calc(var(--S) * 312); margin-left: calc((100vw - var(--S) * 312) / 2); }
+  .ship .copy { background: #111a27; padding: 26px 24px 34px; max-width: none; }
+  .ship > header { width: 100%; padding: 12px 20px 0; } .ship nav { gap: 0 12px; justify-content: space-between; font-size: clamp(14px, 4.1vw, 17px); max-width: 460px; }
+}
+@media (prefers-reduced-motion: reduce) { html:has(.ship) { scroll-behavior: auto; } }
