@@ -3,8 +3,8 @@ import { drawSajid } from '@/components/ship/px';
 import { ADD, type Kit, type Shot, aim, clamp, dive, floor, haze, mix, portal, rnd, set, shader, smooth } from './gear';
 import { type Rocket, Robot, picture, rocket } from './models';
 
-const SOFT = 'varying vec2 vUv; varying float vE; void main(){vUv=uv; vec4 m=modelViewMatrix*vec4(position,1.); vE=abs(dot(normalize(normalMatrix*normal),normalize(m.xyz))); gl_Position=projectionMatrix*m;}';
-const FIRE = 'varying vec2 vUv; varying float vE; uniform float t,k,o; void main(){float y=1.-vUv.y; float f=fbm(vec2(vUv.x*9.+o,y*3.2-t*5.5)); float b=smoothstep(1.,.0,y+f*.55)*k; vec3 c=mix(vec3(1.,.28,.05),vec3(1.,.86,.6),smoothstep(.35,1.,b)); gl_FragColor=vec4(c*b*b*4.2*vE*vE*smoothstep(0.,.13,y+(f-.5)*.1),1.);}';
+export const SOFT = 'varying vec2 vUv; varying float vE; void main(){vUv=uv; vec4 m=modelViewMatrix*vec4(position,1.); vE=abs(dot(normalize(normalMatrix*normal),normalize(m.xyz))); gl_Position=projectionMatrix*m;}';
+export const FIRE = 'varying vec2 vUv; varying float vE; uniform float t,k,o; void main(){float y=1.-vUv.y; float f=fbm(vec2(vUv.x*9.+o,y*3.2-t*5.5)); float b=smoothstep(1.,.0,y+f*.55)*k; vec3 c=mix(vec3(1.,.28,.05),vec3(1.,.86,.6),smoothstep(.35,1.,b)); gl_FragColor=vec4(c*b*b*4.2*vE*vE*smoothstep(0.,.13,y+(f-.5)*.1),1.);}';
 const face = (duck = 0) => picture(26, 26, (c) => drawSajid(c, 13, 32 + duck, 0, false), true);
 
 /** The launch pad: wet floor, haze and a Blip, ready for a rocket. */

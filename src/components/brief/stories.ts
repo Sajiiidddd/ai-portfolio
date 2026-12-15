@@ -104,6 +104,18 @@ export const STORIES: Story[] = [
     links: [['See the code', `${GH}-Stock-Analysis-using-ARIMA-and-XGBOOST`]],
   },
   {
+    id: 'sentiment', name: 'Sentiment Analysis', when: '2024', kind: 'NLP pipeline',
+    parts: [
+      ['Where it started', 'Judging the tone of an article, and how hard it is to read, works by hand for a few articles and not for hundreds. I wanted a list of links to come back as numbers.'],
+      ['What I built', 'A pipeline that takes an Excel file of article links, reads every article, and writes back a report. Word lists can be swapped in to change how it scores.'],
+      ['How it works', 'BeautifulSoup pulls the text out of each page. With stopwords filtered out, NLTK and TextBlob score how positive or negative it is and how subjective. The Fog Index and the share of complex words measure how hard it is to read.'],
+      ['What came out', 'An Excel report with polarity, subjectivity, word counts, the Fog Index and the share of complex words for every article.'],
+    ],
+    video: '/videos/sent_analysis.mp4', poster: '/images/sentimental_analysis.jpg',
+    stack: ['Python', 'BeautifulSoup', 'NLTK', 'TextBlob', 'openpyxl'],
+    links: [['See the code', `${GH}Sentimental-Analysis`]],
+  },
+  {
     id: 'medlink', name: 'MedLink', when: '2024', kind: 'Smart India Hackathon',
     parts: [
       ['Where it started', 'In many hospitals, records live in separate places: the front desk, the doctor’s room, each department. Finding one takes too long, and copying it causes mistakes.'],
@@ -128,4 +140,36 @@ export const STORIES: Story[] = [
     stack: ['Python', 'Pygame'],
     links: [['GitHub', GH]],
   },
+];
+
+/** Everything I work with, grouped as on the toolkit page, and the certificates that back it up. */
+export const TOOLKIT: [string, string[]][] = [
+  ['Retrieval and RAG', ['GraphRAG', 'Hybrid RAG', 'Reciprocal Rank Fusion', 'FAISS', 'BM25', 'NetworkX', 'Sentence-BERT', 'Titan v2 Embeddings', 'Vector Search']],
+  ['LLMs and generative AI', ['Claude (Anthropic)', 'OpenAI API', 'AWS Bedrock', 'MCP', 'Prompt Engineering', 'Prompt Caching', 'SSE / Streaming']],
+  ['Machine learning', ['PyTorch', 'TensorFlow', 'Keras', 'HuggingFace', 'Transformers', 'CNN', 'RNN', 'Reinforcement Learning (basics)', 'Scikit-learn', 'XGBoost', 'OpenCV', 'NLTK', 'DeBERTa', 'RoBERTa', 'ARIMA', 'NumPy', 'Pandas', 'Matplotlib', 'Optuna']],
+  ['Backend and APIs', ['FastAPI', 'Flask', 'Django', 'Node.js', 'Express.js', 'Socket.IO', 'Zendesk REST + ZAF', 'Slack API', 'JWT SSO', 'Jira', 'Postman']],
+  ['Frontend', ['React', 'Next.js', 'Tailwind CSS', 'HTML5', 'CSS', 'Gradio', 'Mermaid.js']],
+  ['Data and databases', ['PostgreSQL', 'pg_cron', 'MySQL', 'MongoDB', 'HDFS', 'ETL']],
+  ['Cloud, DevOps and security', ['Docker', 'Docker Compose', 'AWS ECR', 'Kubernetes (EKS)', 'Argo CD', 'kubectl', 'Azure AI', 'Google Cloud', 'Git / CI-CD', 'Linux', 'Row-Level Security', 'helmet (CSP/HSTS)', 'HMAC', 'DOMPurify', 'CORS allowlist', 'SHA-256 integrity']],
+  ['Languages', ['Python', 'TypeScript', 'JavaScript', 'SQL', 'Java', 'C++', 'C', 'R']],
+];
+export const LEARNING = ['RAGAS', 'Langfuse', 'pgvector', 'LangGraph', 'Reranker (Cross-Encoder)', 'Terraform', 'Helm'];
+/** The words in "What I work with" that go by another name in the toolkit. */
+export const ALIAS: Record<string, string[]> = { Postgres: ['PostgreSQL'], 'Claude on Bedrock': ['Claude (Anthropic)', 'AWS Bedrock'], Kubernetes: ['Kubernetes (EKS)'] };
+const drive = (id: string) => `https://drive.google.com/thumbnail?id=${id}&sz=w800`;
+/** [title, who gave it, year, picture, where to check it] */
+export const CERTS: [string, string, string, string, string][] = [
+  ['Best Project Award', 'Ajeenkya D Y Patil University', '2026', drive('1mtZQvOqRTL7e9Am7pJgK0fT6ZWBwbA9N'), 'https://drive.google.com/file/d/1mtZQvOqRTL7e9Am7pJgK0fT6ZWBwbA9N/view?usp=sharing'],
+  ['AI ML Deployment in ECM', 'Tata Motors (internship)', '2026', drive('1YVi1W5QjhipCZYsePPAFIJOKVV_bsKIl'), 'https://drive.google.com/file/d/1YVi1W5QjhipCZYsePPAFIJOKVV_bsKIl/view?usp=drive_link'],
+  ['MCP Deep Researcher, copyright', 'Copyright Office, India', '2025', drive('14X3GgGR-M2S9L_bZa6pvInhv9OtNQsUc'), 'https://drive.google.com/file/d/14X3GgGR-M2S9L_bZa6pvInhv9OtNQsUc/view?usp=drive_link'],
+  ['Deep Learning and Reinforcement Learning', 'Coursera · IBM', '2025', drive('1jXUjGPs8zccSDMZCDIfoqkFNkjcHAslr'), 'https://www.coursera.org/account/accomplishments/verify/N506B67VIV83'],
+  ['Supervised Machine Learning: Regression', 'Coursera · IBM', '2025', drive('1T6JtJicErsP9QZc6kmV3W-d17GH2ytOQ'), 'https://www.coursera.org/account/accomplishments/verify/HGZHDMDX4OGF'],
+  ['Exploratory Data Analysis for Machine Learning', 'Coursera · IBM', '2025', drive('1CHUIftpuFs1jHoqlFxoG060WEi9GVbL4'), 'https://www.coursera.org/account/accomplishments/verify/KOBB1HMRI7Q9'],
+  ['Google Cloud Computing Foundations', 'Google Cloud · Credly', '2025', drive('128f-4Os-5VabSjMlxjTZ5RawDqvo02vT'), 'https://www.credly.com/badges/a332adad-f3eb-4b8a-90ce-c137c6484548/public_url'],
+  ['J.P. Morgan Software Engineering', 'Forage virtual experience', '2024', '/images/Forage%20Certificate.jpg', 'https://forage-uploads-prod.s3.amazonaws.com/completion-certificates/J.P.%20Morgan/R5iK7HMxJGBgaSbvk_J.P.%20Morgan_ohdxxYhFy7YFhFY9n_1716726541894_completion_certificate.pdf'],
+  ['Google Cloud Skills Boost', 'Google Cloud · Skills Boost', '2024 to now', '/images/gcsb1.png', 'https://www.credly.com/users/sajid-tamboli/badges/credly'],
+  ['C++ For C Programmers, Part A', 'Coursera · UC Santa Cruz', '2023', drive('1uTaS3Vse1hN69_Na3kKOKRktamy872PV'), 'https://www.coursera.org/account/accomplishments/verify/5TZTB3DGD9RC'],
+  ['C++ Basics: Selection and Iteration', 'Coursera · Codio', '2023', drive('1G6LviNmqM_UIMQLuT9A1FAE3HdLQckpR'), 'https://www.coursera.org/account/accomplishments/verify/6ZHJS4ZLUHUW'],
+  ['C for Everyone, Part 2: Structured Programming', 'Coursera · UC Santa Cruz', '2023', drive('1N8zljaDYwyesAFYqMbwq8PLRX7BjO_Ix'), 'https://www.coursera.org/account/accomplishments/verify/FH42HNHEG9XG'],
+  ['C for Everyone, Part 1: Programming Fundamentals', 'Coursera · UC Santa Cruz', '2023', drive('1ADIdV_SUI4N5IWrfEwFDYnH1xVG5YplJ'), 'https://www.coursera.org/account/accomplishments/verify/NQ86N86RSF6N'],
 ];

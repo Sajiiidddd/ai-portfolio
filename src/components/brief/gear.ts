@@ -8,13 +8,16 @@ export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 export const rnd = (seed: number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 /** `gate` is the picture of the set that comes next, so one set can show it through a window, a page or a doorway. `res` is its size in pixels. */
-export interface Kit { env: T.Texture; small: boolean; mouse: T.Vector2; gate: T.IUniform<T.Texture | null>; res: T.IUniform<T.Vector2> }
+/** A post as the page knows it: where it lives, its title, and when it was written. */
+export interface Post { slug: string; title: string; meta: string }
+/** `posts` are the latest few, `go` opens a page of the site. */
+export interface Kit { env: T.Texture; small: boolean; mouse: T.Vector2; gate: T.IUniform<T.Texture | null>; res: T.IUniform<T.Vector2>; posts: Post[]; go: (href: string) => void }
 /**
  * One set in the studio. `p` runs 0 to 1 as its part of the page goes by, and dips below 0 while the set before it is still looking in.
  * `side` is where the subject stands (1 right, -1 left), `lean` how much of that off-centre framing is left, `calm` how dark the side with the words stays.
  * `next` is the point from which the following set is needed, `over` dissolves it over everything, `wash` floods the frame with lamplight. `talk` is what someone on the set is saying, and from where.
  */
-export interface Shot { scene: T.Scene; bloom: number; side: number; calm: number; lean?: number; next?: number; over?: number; wash?: number; load?: Promise<unknown>; frame(cam: T.PerspectiveCamera, t: number, dt: number, p: number, wide: boolean): void; tap?(ray: T.Raycaster): void; pick?(n: number): void; talk?: { say: string; at: T.Vector3 } }
+export interface Shot { scene: T.Scene; bloom: number; side: number; calm: number; lean?: number; next?: number; over?: number; wash?: number; load?: Promise<unknown>; frame(cam: T.PerspectiveCamera, t: number, dt: number, p: number, wide: boolean, ratio?: number): void; tap?(ray: T.Raycaster): void; pick?(n: number): void; talk?: { say: string; at: T.Vector3 } }
 
 export const set = (kit: Kit, light: number) => { const s = new T.Scene(); s.background = new T.Color('#000'); s.environment = kit.env; s.environmentIntensity = light; return s; };
 export const shader = (vertexShader: string, fragmentShader: string, uniforms: Record<string, T.IUniform>, more: Partial<T.ShaderMaterialParameters> = {}) => new T.ShaderMaterial({ vertexShader, fragmentShader: NOISE + fragmentShader, uniforms, ...more });

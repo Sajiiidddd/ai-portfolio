@@ -4,17 +4,18 @@ import { Arcade } from './arcade';
 import { Build } from './build';
 import { Candles } from './candles';
 import { Door } from './door';
-import { type Kit, type Shot, clamp, mix, smooth } from './gear';
+import { type Kit, type Post, type Shot, clamp, mix, smooth } from './gear';
 import { Lap } from './lap';
 import { Launch } from './launch';
 import { Lips } from './lips';
+import { Orbit } from './orbit';
 import { Pages } from './pages';
 import { Paint } from './paint';
 import { Rail } from './rail';
 import { Records } from './records';
 import { Truck } from './truck';
 
-const MAKE: ((k: Kit) => Shot)[] = [(k) => new Launch(k), (k) => new Pages(k), (k) => new Truck(k), (k) => new Door(k), (k) => new Lap(k), (k) => new Paint(k), (k) => new Rail(k), (k) => new Lips(k), (k) => new Candles(k), (k) => new Records(k), (k) => new Arcade(k), (k) => new Build(k)];
+const MAKE: ((k: Kit) => Shot)[] = [(k) => new Launch(k), (k) => new Pages(k), (k) => new Truck(k), (k) => new Door(k), (k) => new Lap(k), (k) => new Paint(k), (k) => new Rail(k), (k) => new Lips(k), (k) => new Candles(k), (k) => new Records(k), (k) => new Arcade(k), (k) => new Build(k), (k) => new Orbit(k)];
 const V = new T.Vector3();
 const QUAD = 'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}', LEVELS = 6;
 const pass = (fragmentShader: string, uniforms: Record<string, T.IUniform>, more: Partial<T.ShaderMaterialParameters> = {}) => new FullScreenQuad(new T.ShaderMaterial({ vertexShader: QUAD, fragmentShader: 'varying vec2 vUv; ' + fragmentShader, uniforms, depthTest: false, depthWrite: false, ...more }));
@@ -37,11 +38,11 @@ export class Studio {
   private bright = pass(`${LENS} uniform vec2 px; void main(){vec3 s=vec3(0.); float w=0.; for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.); vec3 c=raw(vUv+o*px); float l=max(c.r,max(c.g,c.b)); c*=clamp((l-.82)/max(l,.001),0.,1.); float a=1./(1.+l); s+=c*a; w+=a;} gl_FragColor=vec4(min(s/w,vec3(24.)),1.);}`, { tex: this.u.tex, gate: this.u.gate, over: this.u.over, px: this.u.px });
   private down = pass('uniform sampler2D tex; uniform vec2 px; void main(){vec3 s=texture2D(tex,vUv).rgb*4.; s+=texture2D(tex,vUv+px*vec2(1.,1.)).rgb+texture2D(tex,vUv+px*vec2(-1.,1.)).rgb+texture2D(tex,vUv+px*vec2(1.,-1.)).rgb+texture2D(tex,vUv-px).rgb; gl_FragColor=vec4(s/8.,1.);}', this.s);
   private up = pass('uniform sampler2D tex; uniform vec2 px; uniform float k; void main(){vec2 h=px*.5; vec3 s=texture2D(tex,vUv+vec2(-h.x*2.,0.)).rgb+texture2D(tex,vUv+vec2(h.x*2.,0.)).rgb+texture2D(tex,vUv+vec2(0.,h.y*2.)).rgb+texture2D(tex,vUv-vec2(0.,h.y*2.)).rgb; s+=2.*(texture2D(tex,vUv+h).rgb+texture2D(tex,vUv-h).rgb+texture2D(tex,vUv+vec2(h.x,-h.y)).rgb+texture2D(tex,vUv+vec2(-h.x,h.y)).rgb); gl_FragColor=vec4(s/12.*k,1.);}', this.s, { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, transparent: true });
-  constructor(cv: HTMLCanvasElement, public small: boolean, private still: boolean) {
+  constructor(cv: HTMLCanvasElement, public small: boolean, private still: boolean, posts: Post[] = [], go: (href: string) => void = () => undefined) {
     const gl = (this.gl = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' })); gl.setClearColor('#000'); gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.toneMapping = T.NoToneMapping; gl.localClippingEnabled = true; this.clock.ext = gl.getContext().getExtension('EXT_disjoint_timer_query_webgl2');
     // the studio itself: a tall strip light, one overhead, one low behind for the rim
     const room = new T.Scene(), panel = (w: number, h: number, x: number, y: number, z: number, i: number) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(i, i, i * 1.04), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m); }; panel(1.6, 11, -8, 1.5, 0.6, 17); panel(7, 1.2, 1, 9, 1, 5); panel(7, 6, -2, 3, 9, 0.5); panel(1.1, 9, 7.5, 1, -5, 12); panel(0.5, 8, -8, 1, -5, 7);
-    const pm = new T.PMREMGenerator(gl); this.kit = { env: pm.fromScene(room, 0.012).texture, small, mouse: this.mouse, gate: this.u.gate, res: { value: new T.Vector2(1, 1) } }; pm.dispose(); [this.main, this.gate] = this.stock();
+    const pm = new T.PMREMGenerator(gl); this.kit = { env: pm.fromScene(room, 0.012).texture, small, mouse: this.mouse, gate: this.u.gate, res: { value: new T.Vector2(1, 1) }, posts, go }; pm.dispose(); [this.main, this.gate] = this.stock();
   }
   /** The film the picture is taken on: compact by default, finer where the machine can spare it. */
   private stock() { const o = this.fine ? { type: T.HalfFloatType, samples: 4 } : { format: T.RGBFormat, type: T.UnsignedInt101111Type, samples: 0 }; return [new T.WebGLRenderTarget(1, 1, o), new T.WebGLRenderTarget(1, 1, o)]; }
@@ -85,7 +86,7 @@ export class Studio {
     const gl = this.gl; if (k < 0.01 || i < 0) { if (!this.dark) { this.dark = true; gl.setRenderTarget(null); gl.clear(); } return; } if (!this.still && dt) this.pace(dt);
     this.dark = false; this.now = i; this.mouse.lerp(this.goal, this.still ? 1 : Math.min(1, dt * 3.2)); const s = this.shot(i), wide = this.w / this.h > 1.05, u = this.u, next = !this.still && s.next !== undefined && p > s.next ? this.shot(i + 1) : undefined;
     const go = () => {
-      if (next) { u.gate.value = null; next.frame(this.cam2, t, dt, (p - 1) * ratio, wide); this.take(next, this.cam2, this.gate, wide); u.gate.value = this.gate.texture; }
+      if (next) { u.gate.value = null; next.frame(this.cam2, t, dt, (p - 1) * ratio, wide, ratio); this.take(next, this.cam2, this.gate, wide); u.gate.value = this.gate.texture; }
       s.frame(this.cam, t, dt, p, wide); this.take(s, this.cam, this.main, wide); u.tex.value = this.main.texture; u.over.value = next ? (s.over ?? 0) : 0; const e = next ? smooth(0.86, 1, p) : 0;
       // the glow round anything bright: down through smaller and smaller copies, and back up
       const g = this.glow; gl.setRenderTarget(g[0]); this.bright.render(gl); const from = (r: T.WebGLRenderTarget) => { this.s.tex.value = r.texture; this.s.px.value.set(1 / r.width, 1 / r.height); }; for (let j = 1; j < LEVELS; j++) { from(g[j - 1]); gl.setRenderTarget(g[j]); this.down.render(gl); } const keep = gl.autoClear; gl.autoClear = false; for (let j = LEVELS - 1; j > 0; j--) { from(g[j]); this.s.k.value = 0.86; gl.setRenderTarget(g[j - 1]); this.up.render(gl); } gl.autoClear = keep;
